@@ -1,0 +1,246 @@
+-- Smoke test: loads the add-on against a stubbed WoW client and drives scan, render, sort, filter and select.
+-- Run from the repo root: luajit tests/smoke.lua
+-- It proves the Lua runs; it can't prove the real client behaves like these stubs.
+
+local ADDON_DIR = "ForeverTradeskilling/"
+local failures = 0
+local function check(cond, msg)
+	if not cond then
+		failures = failures + 1
+		print("FAIL: " .. msg)
+	end
+end
+
+-- Generic frame stub -----------------------------------------------------------
+
+local frames = {}
+local function NewFrame(kind)
+	local f = { _kind = kind, _shown = true, _scripts = {}, _text = "", _events = {} }
+	-- Unknown CamelCase keys act as no-op methods; lowercase fields read as nil like on a real frame.
+	setmetatable(f, { __index = function(_, k)
+		if type(k) == "string" and k:match("^%u") then return function() return nil end end
+		return nil
+	end })
+	function f:Show() self:SetShown(true) end
+	function f:Hide() self:SetShown(false) end
+	function f:SetShown(s)
+		local was = self._shown
+		self._shown = s and true or false
+		if s and not was and self._scripts.OnShow then self._scripts.OnShow(self) end
+	end
+	function f:IsShown() return self._shown end
+	function f:SetScript(name, fn) self._scripts[name] = fn end
+	function f:HookScript(name, fn)
+		local old = self._scripts[name]
+		self._scripts[name] = function(...) if old then old(...) end fn(...) end
+	end
+	function f:GetScript(name) return self._scripts[name] end
+	function f:SetText(t) self._text = t end
+	function f:GetText() return self._text end
+	function f:GetChecked() return self._checked end
+	function f:SetChecked(c) self._checked = c end
+	function f:RegisterEvent(e) self._events[e] = true end
+	function f:CreateTexture() return NewFrame("Texture") end
+	function f:CreateFontString() return NewFrame("FontString") end
+	function f:GetFontString()
+		if not rawget(self, "_fs") then rawset(self, "_fs", NewFrame("FontString")) end
+		return rawget(self, "_fs")
+	end
+	function f:GetFrameStrata() return "MEDIUM" end
+	function f:ForEachFrame(fn) for _, row in ipairs(rawget(self, "_rows") or {}) do fn(row) end end
+	function f:SetDataProvider(dp)
+		self._rows = {}
+		for _, data in ipairs(dp._items) do
+			local row = NewFrame("Button")
+			self._view._init(row, data)
+			table.insert(self._rows, row)
+		end
+	end
+	table.insert(frames, f)
+	return f
+end
+
+-- Client stubs -----------------------------------------------------------------
+
+_G.CreateFrame = function(kind, name, parent, template)
+	local f = NewFrame(kind)
+	if template and template:find("BasicFrameTemplate") then f.CloseButton = NewFrame("Button") end
+	if name then _G[name] = f end
+	return f
+end
+_G.CopyTable = function(t) local c = {} for k, v in pairs(t) do c[k] = v end return c end
+_G.C_Timer = { After = function(_, fn) fn() end }
+_G.GameTooltip = NewFrame("GameTooltip")
+_G.GameTooltip_Hide = function() end
+_G.IsModifiedClick = function() return false end
+_G.CreateDataProvider = function(items) return { _items = items } end
+_G.ScrollBoxConstants = { RetainScrollPosition = true }
+_G.CreateScrollBoxListLinearView = function()
+	local v = NewFrame("View")
+	function v:SetElementInitializer(_, fn) self._init = fn end
+	return v
+end
+_G.ScrollUtil = { InitScrollBoxListWithScrollBar = function(box, _, view) box._view = view end }
+_G.Enum = { CraftingReagentType = { Basic = 1, Modifying = 0 } }
+_G.BATTLE_PET_SOURCE_1 = "Drop"
+_G.BATTLE_PET_SOURCE_3 = "Vendor"
+_G.SlashCmdList = {}
+
+local ITEMS = {
+	[2589] = { name = "Linen Cloth", sell = 13 },
+	[2320] = { name = "Coarse Thread", sell = 2 },
+	[2570] = { name = "Linen Shirt", sell = 15 },
+	[2996] = { name = "Bolt of Linen Cloth", sell = 40 },
+	[4343] = { name = "Brown Linen Pants", sell = 70 },
+}
+_G.C_Item = {
+	GetItemNameByID = function(id) return ITEMS[id] and ITEMS[id].name end,
+	RequestLoadItemDataByID = function() end,
+	GetItemInfo = function(id)
+		local it = ITEMS[id]
+		if not it then return nil end
+		return it.name, nil, 1, 1, 1, "Trade", "Cloth", 20, "", 0, it.sell
+	end,
+}
+
+local RECIPES = {
+	[2963] = { name = "Bolt of Linen Cloth", learned = true, output = 2996, reagents = { { 2589, 2 } } },
+	[2385] = { name = "Brown Linen Vest", learned = false, output = nil, reagents = { { 2996, 1 }, { 2320, 1 } },
+		source = "|cFFFFD200Trainer|r" },
+	[3914] = { name = "Brown Linen Pants", learned = false, output = 4343, reagents = { { 2996, 2 }, { 2320, 1 } },
+		source = "|cFFFFD200Vendor: |rDrake Lindgren|n|cFFFFD200Zone: |rElwynn Forest|n|cFFFFD200Cost: |r1s" },
+	[9999] = { name = "Mystery Shirt", learned = false, output = 2570, reagents = { { 9998, 3 } } },
+}
+_G.C_TradeSkillUI = {
+	IsTradeSkillReady = function() return true end,
+	GetAllRecipeIDs = function() return { 2963, 2385, 3914, 9999 } end,
+	GetRecipeInfo = function(id)
+		local r = RECIPES[id]
+		return r and { recipeID = id, name = r.name, learned = r.learned, icon = 1, categoryID = 1 }
+	end,
+	GetRecipeSchematic = function(id)
+		local r = RECIPES[id]
+		local slots = {}
+		for i, rg in ipairs(r.reagents) do
+			slots[i] = { reagentType = 1, quantityRequired = rg[2], reagents = { { itemID = rg[1] } } }
+		end
+		return { name = r.name, icon = 1, outputItemID = r.output, quantityMin = 1, quantityMax = 1,
+			reagentSlotSchematics = slots }
+	end,
+	GetRecipeSourceText = function(id) return RECIPES[id].source end,
+	GetBaseProfessionInfo = function() return { professionID = 197, professionName = "Tailoring" } end,
+	GetChildProfessionInfo = function() return { professionID = 197, professionName = "Tailoring" } end,
+	GetTradeSkillLineForRecipe = function() return 197, "Tailoring", nil end,
+	GetRecipeLink = function(id) return "|Henchant:" .. id .. "|h[x]|h" end,
+}
+local selectedInBlizzard = {}
+_G.ProfessionsFrame = NewFrame("Frame")
+ProfessionsFrame.CraftingPage = {
+	SelectRecipe = function(_, info, skip) table.insert(selectedInBlizzard, { info.recipeID, skip }) end,
+	RecipeList = { SelectRecipe = function() end },
+}
+
+local AH = { [2589] = 10, [2320] = 50, [2996] = 30, [4343] = 400 }
+_G.Auctionator = { API = { v1 = {
+	GetAuctionPriceByItemID = function(_, id) return AH[id] end,
+	GetVendorPriceByItemID = function(_, id) if id == 2320 then return 25 end end,
+	GetAuctionAgeByItemID = function() return 0 end,
+} } }
+
+-- Load the add-on ----------------------------------------------------------------
+
+local ns = {}
+for line in io.lines(ADDON_DIR .. "ForeverTradeskilling.toc") do
+	if line:match("%.lua$") then
+		local chunk = assert(loadfile(ADDON_DIR .. line))
+		chunk("ForeverTradeskilling", ns)
+	end
+end
+
+local eventFrame = ns.eventFrame
+local function Fire(event, ...) eventFrame._scripts.OnEvent(eventFrame, event, ...) end
+Fire("ADDON_LOADED", "ForeverTradeskilling")
+Fire("ADDON_LOADED", "Blizzard_Professions")
+check(_G.ForeverTradeskillingPanel ~= nil, "panel built after Blizzard_Professions loads")
+
+-- Pure helpers ---------------------------------------------------------------
+
+check(ns.ParseMoney("1g20s") == 12000, "ParseMoney 1g20s")
+check(ns.ParseMoney("2") == 20000, "ParseMoney bare number is gold")
+check(ns.ParseMoney("50s") == 5000, "ParseMoney 50s")
+check(ns.ParseMoney("-1g") == -10000, "ParseMoney negative")
+check(ns.ParseMoney("") == nil, "ParseMoney empty")
+check(ns.Money(12345, true) == "1g 23s 45c", "Money plain: " .. ns.Money(12345, true))
+check(ns.Money(-5, true) == "-5c", "Money negative")
+local kind, where = ns.Recipes.ClassifySource(RECIPES[3914].source)
+check(kind == "vendor", "vendor source classified: " .. tostring(kind))
+check(where == "Drake Lindgren, Elwynn Forest", "vendor where: " .. tostring(where))
+check(ns.Recipes.ClassifySource(RECIPES[2385].source) == "trainer", "trainer classified")
+check(ns.Recipes.ClassifySource(nil) == "unknown", "no source is unknown")
+
+-- Scan + render --------------------------------------------------------------
+
+ns.UI.SetShown(true)
+local panel = _G.ForeverTradeskillingPanel
+check(panel:IsShown(), "panel shown")
+check(#ns.Recipes.list == 4, "4 recipes scanned, got " .. #ns.Recipes.list)
+
+local byID = {}
+for _, rec in ipairs(ns.Recipes.list) do byID[rec.id] = rec end
+-- Bolt: 2x linen @10 = 20 cost; sells 30 * 0.95 = 28.5 on AH vs vendor 40 -> vendor 40; profit 20
+check(byID[2963].cost == 20, "bolt cost 20, got " .. tostring(byID[2963].cost))
+check(byID[2963].sell == 40 and byID[2963].sellSrc == "vendor", "bolt sells to vendor for 40")
+check(byID[2963].profit == 20, "bolt profit 20")
+-- Pants: 2x bolt @30 + thread (vendor 25 < AH 50) = 85; sells 400*0.95 = 380; profit 295
+check(byID[3914].cost == 85, "pants cost 85, got " .. tostring(byID[3914].cost))
+check(byID[3914].profit == 295, "pants profit 295, got " .. tostring(byID[3914].profit))
+check(byID[3914].kind == "vendor" and not byID[3914].learned, "pants unknown, from vendor")
+-- Vest: no output item -> no profit
+check(byID[2385].profit == nil, "vest (no item) has no profit")
+-- Mystery: reagent without price -> flagged
+check(byID[9999].missing == 1 and not byID[9999].priced, "mystery flagged missing price")
+
+local rows = panel and _G.ForeverTradeskillingPanel and (function()
+	for _, f in ipairs(frames) do if rawget(f, "_rows") then return f._rows end end
+end)()
+check(rows and #rows == 4, "4 rows rendered")
+check(rows[1].rec.id == 3914, "sorted by profit desc: pants first, got " .. tostring(rows[1].rec.id))
+
+-- Filters
+ns.db.show = "unknown"; ns.UI.Render()
+check(#rows == 4, "(rows table replaced on render)")
+local function CurrentRows() for _, f in ipairs(frames) do if rawget(f, "_rows") then return f._rows end end end
+check(#CurrentRows() == 3, "unknown filter: 3 rows, got " .. #CurrentRows())
+ns.db.show = "all"; ns.db.minProfit = 100; ns.UI.Render()
+check(#CurrentRows() == 1, "min profit 1s: 1 row, got " .. #CurrentRows())
+ns.db.minProfit = nil; ns.db.pricedOnly = true; ns.UI.Render()
+check(#CurrentRows() == 2, "priced only: 2 rows, got " .. #CurrentRows())
+ns.db.pricedOnly = false; ns.db.sortKey = "name"; ns.db.sortAsc = true; ns.UI.Render()
+check(CurrentRows()[1].rec.id == 2963, "name sort asc: Bolt first")
+
+-- Select unknown + known
+local row
+for _, r in ipairs(CurrentRows()) do if r.rec.id == 3914 then row = r end end
+row._scripts.OnClick(row)
+check(selectedInBlizzard[#selectedInBlizzard][1] == 3914 and selectedInBlizzard[#selectedInBlizzard][2] == true,
+	"unknown recipe previewed in Blizzard pane without list selection")
+row._scripts.OnEnter(row)
+for _, r in ipairs(CurrentRows()) do if r.rec.id == 2963 then row = r end end
+row._scripts.OnClick(row)
+check(selectedInBlizzard[#selectedInBlizzard][1] == 2963, "known recipe selected in Blizzard")
+
+-- Slash
+SlashCmdList.FOREVERTRADESKILLING("dump")
+SlashCmdList.FOREVERTRADESKILLING("")
+
+-- Without Auctionator
+_G.Auctionator = nil
+ns.UI.SetShown(true)
+ns.UI.Render()
+check(byID[3914].sell == 70 and byID[3914].sellSrc == "vendor", "no Auctionator: falls back to vendor sell")
+
+if failures > 0 then
+	print(failures .. " failure(s)")
+	os.exit(1)
+end
+print("smoke test passed")
