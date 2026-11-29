@@ -12,7 +12,7 @@ ns.UI = UI
 local Recipes, Prices, Sources = ns.Recipes, ns.Prices, ns.Sources
 
 local ROW_HEIGHT = 18
-local LEVEL_BOOST = 600 -- above Blizzard's list and Auctionator's crafting info (frameLevel 520)
+local LEVEL_BOOST = 600 -- above Blizzard's recipe pane and Auctionator's crafting info (frameLevel 520)
 local COL = { icon = 14, name = 112, source = 50, profit = 60 }
 local UNLEARNED_COLOR = "ffd05050"
 local SHORT = { worlddrop = "W. Drop", known = "Known", unknown = "?" }
@@ -189,8 +189,11 @@ local function BuildSheet(page)
 	local form = page.SchematicForm
 	sheet = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
 	sheet:SetAllPoints(form)
-	sheet:SetFrameLevel(form:GetFrameLevel() + LEVEL_BOOST)
 	sheet:EnableMouse(true)
+	-- Levels get reshuffled when the window is raised, so re-raise on every show.
+	sheet:SetScript("OnShow", function(self)
+		self:SetFrameLevel(math.min(math.max(form:GetFrameLevel(), 520) + LEVEL_BOOST, 9000))
+	end)
 	local bg = sheet:CreateTexture(nil, "BACKGROUND", nil, -8)
 	bg:SetAllPoints()
 	bg:SetColorTexture(0.06, 0.05, 0.04, 1)
@@ -480,7 +483,6 @@ local function BuildList(page)
 	local blizzardList = page.RecipeList
 	list = CreateFrame("Frame", "ForeverTradeskillingList", page, "InsetFrameTemplate")
 	list:SetAllPoints(blizzardList)
-	list:SetFrameLevel(blizzardList:GetFrameLevel() + LEVEL_BOOST)
 	list:EnableMouse(true)
 	local bg = list:CreateTexture(nil, "BACKGROUND", nil, -8)
 	bg:SetAllPoints()
@@ -560,12 +562,20 @@ local function BuildList(page)
 	list:SetScript("OnShow", function() UI.Refresh() end)
 	list:SetScript("OnHide", function() if sheet then sheet:Hide() end end)
 	list:Hide()
+
+	-- Blizzard's list is hidden while FTS shows (it drew over ours otherwise). Hidden frames still anchor the recipe
+	-- pane, which hangs off its right edge. If Blizzard shows it again, hide it again.
+	blizzardList:HookScript("OnShow", function(self)
+		if ns.db.shown and list then self:Hide() end
+	end)
 end
 
 function UI.SetShown(shown)
 	ns.db.shown = shown and true or false
 	if not list then return end
+	local blizzardList = ProfessionsFrame.CraftingPage.RecipeList
 	list:SetShown(ns.db.shown)
+	blizzardList:SetShown(not ns.db.shown)
 	if not ns.db.shown and sheet then sheet:Hide() end
 end
 

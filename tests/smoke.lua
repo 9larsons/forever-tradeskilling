@@ -196,6 +196,7 @@ check(ns.Recipes.ClassifySource(nil) == "unknown", "no source is unknown")
 ns.UI.SetShown(true)
 local panel = _G.ForeverTradeskillingList
 check(panel:IsShown(), "panel shown")
+check(not page.RecipeList:IsShown(), "Blizzard list hidden under FTS")
 check(#ns.Recipes.list == 4, "4 recipes scanned, got " .. #ns.Recipes.list)
 
 local byID = {}
@@ -247,6 +248,9 @@ for _, r in ipairs(CurrentRows()) do if r.rec.id == 2963 then row = r end end
 row._scripts.OnClick(row)
 check(selectedInBlizzard[#selectedInBlizzard][1] == 2963, "known recipe selected in Blizzard")
 
+ns.UI.SetShown(false)
+check(page.RecipeList:IsShown(), "Blizzard list back when FTS off")
+ns.UI.SetShown(true)
 -- Blizzard filter menu toggle
 local root = NewFrame("Menu")
 menuHooks.MENU_PROFESSIONS_FILTER(nil, root)
