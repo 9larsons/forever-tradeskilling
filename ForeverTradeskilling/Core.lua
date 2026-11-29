@@ -5,13 +5,13 @@ local addonName, ns = ...
 ns.ADDON = addonName
 
 local DEFAULTS = {
-	shown = true,          -- panel open next to the profession window
+	shown = true,          -- FTS list shown in place of Blizzard's recipe list
 	show = "all",          -- "all" | "known" | "unknown"
 	sortKey = "profit",    -- "profit" | "name" | "cost" | "source" | "margin"
 	sortAsc = false,
 	minProfit = nil,       -- copper, nil = no minimum
 	pricedOnly = false,    -- hide recipes missing a price
-	previewInBlizzard = true, -- clicking an unknown recipe shows it (greyed) in Blizzard's detail pane
+	onAHOnly = false,      -- only unknown recipes whose recipe item has an AH price
 	ahCut = 0.05,
 }
 

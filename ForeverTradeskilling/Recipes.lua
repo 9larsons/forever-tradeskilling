@@ -15,10 +15,11 @@ Recipes.KINDS = {
 	trainer   = { label = "Trainer",    color = "ff1eff00", order = 1 },
 	vendor    = { label = "Vendor",     color = "ff3fc7eb", order = 2 },
 	quest     = { label = "Quest",      color = "ffffd100", order = 3 },
-	drop      = { label = "Drop",       color = "ffa335ee", order = 4 },
-	worlddrop = { label = "World Drop", color = "ffff8000", order = 5 },
-	other     = { label = "Other",      color = "ffb0b0b0", order = 6 },
-	unknown   = { label = "?",          color = "ff808080", order = 7 },
+	dungeon   = { label = "Dungeon",    color = "ffe6cc80", order = 4 },
+	drop      = { label = "Drop",       color = "ffa335ee", order = 5 },
+	worlddrop = { label = "World Drop", color = "ffff8000", order = 6 },
+	other     = { label = "Other",      color = "ffb0b0b0", order = 7 },
+	unknown   = { label = "?",          color = "ff808080", order = 8 },
 }
 
 -- Words in the game's source text (any locale the client uses for these globals, English as a fallback).
@@ -163,10 +164,17 @@ local function Read(recipeID, info)
 		local text = C_TradeSkillUI.GetRecipeSourceText and C_TradeSkillUI.GetRecipeSourceText(recipeID)
 		if type(text) == "string" and text ~= "" then rec.sourceText = text end
 	end
+	rec.entry = ns.Sources.Entry(recipeID)
+	rec.skill = rec.entry and rec.entry.s
 	if rec.learned then
 		rec.kind, rec.where = "known", nil
 	else
-		rec.kind, rec.where = Recipes.ClassifySource(rec.sourceText, info.sourceType)
+		local kind = ns.Sources.MainKind(rec.entry)
+		if kind then
+			rec.kind, rec.where = kind, nil
+		else
+			rec.kind, rec.where = Recipes.ClassifySource(rec.sourceText, info.sourceType)
+		end
 	end
 	return rec
 end
@@ -231,6 +239,17 @@ function Recipes.Evaluate(rec)
 			if cost > 0 then rec.margin = rec.profit / cost end
 		end
 	end
+	-- The recipe item that teaches it, and its AH price (cheapest when several items teach it).
+	rec.recipeItem, rec.recipeAH = nil, nil
+	if not rec.learned and rec.entry and rec.entry.i then
+		for _, itemID in ipairs(rec.entry.i) do
+			local price = ns.Prices.Auction(itemID)
+			if not rec.recipeItem or (price and (not rec.recipeAH or price < rec.recipeAH)) then
+				rec.recipeItem, rec.recipeAH = itemID, price
+			end
+		end
+	end
+
 	-- A profit built on missing reagent prices is a guess: flag it.
 	rec.priced = rec.profit ~= nil and missing == 0
 	return rec
