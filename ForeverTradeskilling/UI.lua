@@ -190,10 +190,13 @@ local function BuildSheet(page)
 	sheet = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
 	sheet:SetAllPoints(form)
 	sheet:EnableMouse(true)
-	-- Levels get reshuffled when the window is raised, so re-raise on every show.
+	-- Blizzard's recipe pane (and Auctionator's lines on it) drew over the sheet whatever its frame level, so the pane
+	-- is hidden while the sheet shows. Hidden, it still anchors the sheet. It comes back when the sheet hides.
 	sheet:SetScript("OnShow", function(self)
 		self:SetFrameLevel(math.min(math.max(form:GetFrameLevel(), 520) + LEVEL_BOOST, 9000))
+		form:Hide()
 	end)
+	sheet:SetScript("OnHide", function() form:Show() end)
 	local bg = sheet:CreateTexture(nil, "BACKGROUND", nil, -8)
 	bg:SetAllPoints()
 	bg:SetColorTexture(0.06, 0.05, 0.04, 1)

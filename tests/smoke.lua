@@ -27,6 +27,7 @@ local function NewFrame(kind)
 		local was = self._shown
 		self._shown = s and true or false
 		if s and not was and self._scripts.OnShow then self._scripts.OnShow(self) end
+		if not s and was and self._scripts.OnHide then self._scripts.OnHide(self) end
 	end
 	function f:IsShown() return self._shown end
 	function f:SetScript(name, fn) self._scripts[name] = fn end
@@ -243,10 +244,12 @@ local row
 for _, r in ipairs(CurrentRows()) do if r.rec.id == 7633 then row = r end end
 row._scripts.OnClick(row)
 check(#selectedInBlizzard == 0, "unknown recipe opens the FTS sheet, not Blizzard's pane")
+check(not page.SchematicForm:IsShown(), "Blizzard's recipe pane hidden under the sheet")
 row._scripts.OnEnter(row)
 for _, r in ipairs(CurrentRows()) do if r.rec.id == 2963 then row = r end end
 row._scripts.OnClick(row)
 check(selectedInBlizzard[#selectedInBlizzard][1] == 2963, "known recipe selected in Blizzard")
+check(page.SchematicForm:IsShown(), "Blizzard's recipe pane back for a known recipe")
 
 ns.UI.SetShown(false)
 check(page.RecipeList:IsShown(), "Blizzard list back when FTS off")
