@@ -15,6 +15,17 @@ pane: where to learn it, the recipe item and its AH price, each reagent's price,
 recipe back, and "Search AH" buttons (Auctionator, AH open). Shift-click links. Switch back to Blizzard's list with
 the `<` button; bring FTS back from Blizzard's Filter menu ("Forever Tradeskilling list") or `/fts`.
 
+## Fish
+
+`/fts fish` (or the **Fish** button under the list; it also opens by itself when you open Fishing) lists every raw
+fish on Forever with what it sells for (AH after the cut, or vendor), its best zone and its **share of catches**
+there, coloured common (15%+), uncommon (5-15%) or rare (under 5%). "Hide rare" and "This zone" narrow it to easy,
+local catches; sort by price, share or name. Hover a fish for every zone's share, pools and day/night notes.
+
+Shares come from Wowhead's Forever catch counts (`tools/data/wowhead_fish.txt`): a fish's count in a zone divided by
+all fish counted there. FTS also logs your own catches per zone; after 30 in a zone, your numbers replace Wowhead's
+there. Five fish have no Wowhead counts yet and show their zones (from AllTheThings) without a share.
+
 Prices come from [Auctionator](https://www.curseforge.com/wow/addons/auctionator) (optional but you want it: scan
 the AH with it to fill prices). Without Auctionator, FTS uses vendor prices only.
 
@@ -63,3 +74,5 @@ the real client answers the same way. `/fts dump` in game is the real check.
 - Recipes AllTheThings doesn't know show `?` as their source.
 - NPC names come from the client's cache; an NPC you have never seen may show as `NPC #id` until it is cached.
 - Enchants that make no item have a cost but no profit.
+- Fish shares are Wowhead's recorded catches, not exact drop rates, and are relative to the other fish counted in
+  that zone (junk and trunks aren't counted).

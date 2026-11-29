@@ -419,8 +419,13 @@ function UI.Render()
 	RenderSheet()
 end
 
+local FISHING = 356
+
 function UI.Refresh()
 	if not list or not list:IsShown() then return end
+	-- Fishing has no recipes to list: open the fish list instead.
+	local base = C_TradeSkillUI.GetBaseProfessionInfo and C_TradeSkillUI.GetBaseProfessionInfo()
+	if base and base.professionID == FISHING and ns.Fish then ns.Fish.Show() end
 	Recipes.Scan()
 	UI.Render()
 end
@@ -543,9 +548,16 @@ local function BuildList(page)
 	HeaderButton("profit", "Profit", COL.profit, hSource, "RIGHT",
 		"Per craft: the result's worth (AH after the cut, or vendor) minus mats. ~ = some mats have no price.")
 
+	local fishButton = CreateFrame("Button", nil, list, "UIPanelButtonTemplate")
+	fishButton:SetSize(40, 18)
+	fishButton:SetPoint("BOTTOMRIGHT", -8, 4)
+	fishButton:SetText("Fish")
+	fishButton:SetScript("OnClick", function() ns.Fish.Toggle() end)
+	Tooltip(fishButton, "Every raw fish: where, how common, what it sells for. Also /fts fish.")
+
 	summary = list:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 	summary:SetPoint("BOTTOMLEFT", 12, 8)
-	summary:SetPoint("BOTTOMRIGHT", -12, 8)
+	summary:SetPoint("RIGHT", fishButton, "LEFT", -4, 0)
 	summary:SetJustifyH("LEFT")
 
 	scrollBox = CreateFrame("Frame", nil, list, "WowScrollBoxList")

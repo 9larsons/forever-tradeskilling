@@ -15,4 +15,5 @@ done
 sha="$(gh api "$api/commits?path=db/Camelot&per_page=1" -q '.[0].sha[0:7] + " " + .[0].commit.committer.date[0:10]')"
 
 python3 -I "$repo/tools/gen_sources.py" "$dir" "AllTheThings db/Camelot @ $sha" > "$repo/ForeverTradeskilling/SourceDB.lua"
-echo "wrote ForeverTradeskilling/SourceDB.lua from $dir"
+python3 -I "$repo/tools/gen_fish.py" "$dir" > "$repo/ForeverTradeskilling/FishDB.lua"
+echo "wrote ForeverTradeskilling/SourceDB.lua and FishDB.lua from $dir"

@@ -1,0 +1,182 @@
+# Fishing catch counts per zone from Wowhead's WoW Forever database (https://www.wowhead.com/forever/item=<ID>,
+# "Fishing Locations"), fetched 2026-11-29. Counts are Wowhead's recorded catches, not drop rates.
+# Format: itemID|item name|zone|count   (empty count = zone listed with no count)
+13888|Darkclaw Lobster|Azshara|143
+13888|Darkclaw Lobster|Eastern Plaguelands|6
+6522|Deviate Fish|The Barrens|22
+6359|Firefin Snapper|Stranglethorn Vale|197
+6359|Firefin Snapper|Azshara|160
+6359|Firefin Snapper|Dustwallow Marsh|134
+6359|Firefin Snapper|Wetlands|85
+6359|Firefin Snapper|Tanaris|84
+6359|Firefin Snapper|Feralas|77
+6359|Firefin Snapper|Hillsbrad Foothills|61
+6359|Firefin Snapper|Desolace|36
+6359|Firefin Snapper|The Hinterlands|34
+6359|Firefin Snapper|Stonetalon Mountains|31
+6359|Firefin Snapper|Riverglades|27
+6359|Firefin Snapper|Arathi Highlands|16
+6359|Firefin Snapper|Swamp of Sorrows|16
+6359|Firefin Snapper|Mount Hyjal|13
+6359|Firefin Snapper|Ashenvale|11
+6359|Firefin Snapper|The Barrens|5
+13893|Large Raw Mightfish|Azshara|116
+13893|Large Raw Mightfish|Eastern Plaguelands|7
+13757|Lightning Eel|Feralas|42
+13757|Lightning Eel|Western Plaguelands|30
+13757|Lightning Eel|Eastern Plaguelands|29
+13757|Lightning Eel|The Hinterlands|19
+13757|Lightning Eel|Un'Goro Crater|19
+13757|Lightning Eel|Felwood|16
+13757|Lightning Eel|Moonglade|15
+13757|Lightning Eel|Deadwind Pass|13
+13757|Lightning Eel|Azshara|12
+13757|Lightning Eel|Winterspring|12
+13757|Lightning Eel|Mount Hyjal|8
+13757|Lightning Eel|Ashenvale|4
+13757|Lightning Eel|Silithus|4
+13757|Lightning Eel|Alterac Valley|
+13757|Lightning Eel|Burning Steppes|
+6358|Oily Blackmouth|Stranglethorn Vale|177
+6358|Oily Blackmouth|Western Plaguelands|156
+6358|Oily Blackmouth|Dustwallow Marsh|130
+6358|Oily Blackmouth|Moonglade|130
+6358|Oily Blackmouth|Feralas|99
+6358|Oily Blackmouth|Wetlands|98
+6358|Oily Blackmouth|Darkshore|87
+6358|Oily Blackmouth|Hillsbrad Foothills|78
+6358|Oily Blackmouth|Westfall|69
+6358|Oily Blackmouth|Azshara|62
+6358|Oily Blackmouth|Tanaris|53
+6358|Oily Blackmouth|The Hinterlands|45
+6358|Oily Blackmouth|Silverpine Forest|37
+6358|Oily Blackmouth|Desolace|36
+6358|Oily Blackmouth|The Barrens|33
+6358|Oily Blackmouth|Riverglades|21
+6358|Oily Blackmouth|Arathi Highlands|18
+6358|Oily Blackmouth|Ashenvale|18
+6358|Oily Blackmouth|Stormwind City|17
+6358|Oily Blackmouth|Swamp of Sorrows|17
+6358|Oily Blackmouth|Un'Goro Crater|17
+6358|Oily Blackmouth|Felwood|16
+6358|Oily Blackmouth|Eastern Plaguelands|2
+6291|Raw Brilliant Smallfish|Elwynn Forest|156
+6291|Raw Brilliant Smallfish|Stormwind City|147
+6291|Raw Brilliant Smallfish|Mulgore|92
+6291|Raw Brilliant Smallfish|Tirisfal Glades|56
+6291|Raw Brilliant Smallfish|Durotar|50
+6291|Raw Brilliant Smallfish|Orgrimmar|48
+6291|Raw Brilliant Smallfish|Teldrassil|48
+6291|Raw Brilliant Smallfish|Darnassus|43
+6291|Raw Brilliant Smallfish|Zephras Isle|42
+6291|Raw Brilliant Smallfish|Darkshore|36
+6291|Raw Brilliant Smallfish|The Barrens|30
+6291|Raw Brilliant Smallfish|Thunder Bluff|27
+6291|Raw Brilliant Smallfish|Undercity|26
+6291|Raw Brilliant Smallfish|Ironforge|23
+6291|Raw Brilliant Smallfish|Silverpine Forest|21
+6291|Raw Brilliant Smallfish|Westfall|17
+6291|Raw Brilliant Smallfish|Dun Morogh|14
+6291|Raw Brilliant Smallfish|Loch Modan|14
+6291|Raw Brilliant Smallfish|Duskwood|10
+6291|Raw Brilliant Smallfish|Tanaris|
+13754|Raw Glossy Mightfish|Azshara|142
+13754|Raw Glossy Mightfish|Tanaris|56
+13754|Raw Glossy Mightfish|Feralas|51
+13754|Raw Glossy Mightfish|The Hinterlands|33
+13754|Raw Glossy Mightfish|Stranglethorn Vale|13
+21153|Raw Greater Sagefish|Alterac Mountains|57
+21153|Raw Greater Sagefish|Stranglethorn Vale|51
+21153|Raw Greater Sagefish|Riverglades|42
+6317|Raw Loch Frenzy|Loch Modan|32
+8365|Raw Mithril Head Trout|Western Plaguelands|161
+8365|Raw Mithril Head Trout|Dustwallow Marsh|141
+8365|Raw Mithril Head Trout|Moonglade|128
+8365|Raw Mithril Head Trout|Alterac Mountains|99
+8365|Raw Mithril Head Trout|Stranglethorn Vale|87
+8365|Raw Mithril Head Trout|Arathi Highlands|66
+8365|Raw Mithril Head Trout|Feralas|64
+8365|Raw Mithril Head Trout|Desolace|44
+8365|Raw Mithril Head Trout|The Hinterlands|44
+8365|Raw Mithril Head Trout|Swamp of Sorrows|43
+8365|Raw Mithril Head Trout|Riverglades|33
+8365|Raw Mithril Head Trout|Azshara|21
+8365|Raw Mithril Head Trout|Thousand Needles|20
+8365|Raw Mithril Head Trout|Un'Goro Crater|17
+8365|Raw Mithril Head Trout|Felwood|15
+8365|Raw Mithril Head Trout|Ashenvale|7
+8365|Raw Mithril Head Trout|Shen'dralas|5
+8365|Raw Mithril Head Trout|Eastern Plaguelands|3
+8365|Raw Mithril Head Trout|Hillsbrad Foothills|2
+8365|Raw Mithril Head Trout|City of Dalaran|
+13759|Raw Nightfin Snapper|Western Plaguelands|195
+13759|Raw Nightfin Snapper|Moonglade|158
+13759|Raw Nightfin Snapper|Feralas|86
+13759|Raw Nightfin Snapper|The Hinterlands|64
+13759|Raw Nightfin Snapper|Eastern Plaguelands|44
+13759|Raw Nightfin Snapper|Un'Goro Crater|27
+13759|Raw Nightfin Snapper|Azshara|25
+13759|Raw Nightfin Snapper|Felwood|22
+13759|Raw Nightfin Snapper|Deadwind Pass|20
+13759|Raw Nightfin Snapper|Winterspring|12
+13759|Raw Nightfin Snapper|Mount Hyjal|7
+13759|Raw Nightfin Snapper|Ashenvale|3
+13759|Raw Nightfin Snapper|Silithus|2
+13759|Raw Nightfin Snapper|Alterac Valley|
+6361|Raw Rainbow Fin Albacore|Wetlands|104
+6361|Raw Rainbow Fin Albacore|Westfall|68
+6361|Raw Rainbow Fin Albacore|Hillsbrad Foothills|58
+6361|Raw Rainbow Fin Albacore|Darkshore|53
+6361|Raw Rainbow Fin Albacore|The Barrens|40
+6361|Raw Rainbow Fin Albacore|Silverpine Forest|39
+6361|Raw Rainbow Fin Albacore|Ashenvale|34
+6361|Raw Rainbow Fin Albacore|Stormwind City|21
+13758|Raw Redgill|Western Plaguelands|242
+13758|Raw Redgill|Moonglade|199
+13758|Raw Redgill|Feralas|94
+13758|Raw Redgill|The Hinterlands|94
+13758|Raw Redgill|Un'Goro Crater|58
+13758|Raw Redgill|Felwood|45
+13758|Raw Redgill|Azshara|34
+13758|Raw Redgill|Deadwind Pass|17
+13758|Raw Redgill|Eastern Plaguelands|10
+13758|Raw Redgill|Winterspring|10
+13758|Raw Redgill|Mount Hyjal|7
+13758|Raw Redgill|Ashenvale|5
+13758|Raw Redgill|Silithus|2
+13758|Raw Redgill|Alterac Valley|
+13758|Raw Redgill|Krol'dok Stronghold|
+21071|Raw Sagefish|Hillsbrad Foothills|63
+21071|Raw Sagefish|Loch Modan|41
+21071|Raw Sagefish|Ashenvale|40
+21071|Raw Sagefish|Silverpine Forest|28
+21071|Raw Sagefish|Stonetalon Mountains|13
+13760|Raw Sunscale Salmon|Western Plaguelands|142
+13760|Raw Sunscale Salmon|Moonglade|111
+13760|Raw Sunscale Salmon|Feralas|68
+13760|Raw Sunscale Salmon|The Hinterlands|42
+13760|Raw Sunscale Salmon|Eastern Plaguelands|37
+13760|Raw Sunscale Salmon|Azshara|23
+13760|Raw Sunscale Salmon|Felwood|20
+13760|Raw Sunscale Salmon|Deadwind Pass|16
+13760|Raw Sunscale Salmon|Un'Goro Crater|16
+13760|Raw Sunscale Salmon|Winterspring|11
+13760|Raw Sunscale Salmon|Mount Hyjal|9
+13760|Raw Sunscale Salmon|Ashenvale|6
+13760|Raw Sunscale Salmon|Silithus|4
+13760|Raw Sunscale Salmon|Alterac Valley|
+13889|Raw Whitescale Salmon|Eastern Plaguelands|62
+13889|Raw Whitescale Salmon|Deadwind Pass|28
+13889|Raw Whitescale Salmon|Feralas|19
+13889|Raw Whitescale Salmon|Winterspring|13
+13889|Raw Whitescale Salmon|Mount Hyjal|12
+13889|Raw Whitescale Salmon|Silithus|4
+13889|Raw Whitescale Salmon|Alterac Valley|
+13889|Raw Whitescale Salmon|Burning Steppes|
+13422|Stonescale Eel|Azshara|270
+13422|Stonescale Eel|Stranglethorn Vale|88
+13422|Stonescale Eel|Tanaris|83
+13422|Stonescale Eel|Feralas|77
+13422|Stonescale Eel|The Hinterlands|27
+13422|Stonescale Eel|Riverglades|22
+13422|Stonescale Eel|Eastern Plaguelands|6

@@ -12,6 +12,10 @@ local DEFAULTS = {
 	minProfit = nil,       -- copper, nil = no minimum
 	pricedOnly = false,    -- hide recipes missing a price
 	onAHOnly = false,      -- only unknown recipes whose recipe item has an AH price
+	fishSort = "price",    -- fish window: "price" | "share" | "name"
+	fishSortAsc = false,
+	fishHideRare = false,
+	fishHere = false,      -- fish window: only the current zone
 	ahCut = 0.05,
 }
 
@@ -130,6 +134,8 @@ SlashCmdList.FOREVERTRADESKILLING = function(msg)
 	if msg == "debug" then
 		ns.db.debug = not ns.db.debug
 		ns.Print("debug", ns.db.debug and "on" or "off")
+	elseif msg == "fish" then
+		ns.Fish.Toggle()
 	elseif msg == "dump" then
 		ns.Recipes.Dump()
 	elseif msg == "reset" then
@@ -140,6 +146,6 @@ SlashCmdList.FOREVERTRADESKILLING = function(msg)
 	elseif msg == "" then
 		if ns.UI then ns.UI.Toggle() end
 	else
-		ns.Print("/fts: toggle the panel (open a profession first). /fts dump: what the client returns. /fts reset: default settings. /fts debug.")
+		ns.Print("/fts: toggle the panel (open a profession first). /fts fish: fish list. /fts dump: what the client returns. /fts reset: default settings. /fts debug.")
 	end
 end

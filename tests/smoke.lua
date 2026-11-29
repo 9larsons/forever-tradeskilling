@@ -265,6 +265,43 @@ ns.UI.SetShown(true)
 ns.UI.Render()
 check(byID[7633].sell == 70 and byID[7633].sellSrc == "vendor", "no Auctionator: falls back to vendor sell")
 
+-- Fish ---------------------------------------------------------------------------------
+_G.GetRealZoneText = function() return "Azshara" end
+_G.ITEM_QUALITY_COLORS = { [1] = { hex = "|cffffffff" } }
+_G.UISpecialFrames = {}
+local function FishRows()
+	for _, f in ipairs(frames) do
+		local rows = rawget(f, "_rows")
+		if rows and rows[1] and rows[1].rec and rows[1].rec.zones then return rows end
+	end
+	return {}
+end
+local zones = ns.Fish.Zones(13422)
+check(zones[1].name == "Tanaris", "Stonescale Eel best share in Tanaris (83 of 276), got " .. tostring(zones[1].name))
+local azs
+for _, z in ipairs(zones) do if z.name == "Azshara" then azs = z end end
+check(azs and azs.share > 0.25 and azs.share < 0.29, "Stonescale Eel ~27% of Azshara catches, got " .. tostring(azs and azs.share))
+local eel
+for _, z in ipairs(ns.Fish.Zones(13757)) do if z.name == "Azshara" then eel = z end end
+check(eel and ns.Fish.Rarity(eel.share) == "rare", "Lightning Eel rare in Azshara")
+check(#ns.Fish.Zones(6303) == 2, "fish without Wowhead counts fall back to ATT maps")
+SlashCmdList.FOREVERTRADESKILLING("fish")
+check(_G.ForeverTradeskillingFish:IsShown(), "fish window opens")
+check(#FishRows() == 23, "23 fish listed, got " .. #FishRows())
+ns.db.fishHere = true; ns.Fish.Render()
+local hereCount = #FishRows()
+check(hereCount > 5 and hereCount < 23, "this-zone filter narrows the list, got " .. hereCount)
+ns.db.fishHideRare = true; ns.Fish.Render()
+check(#FishRows() < hereCount, "hide rare removes Azshara's rare fish")
+for _, r in ipairs(FishRows()) do r._scripts.OnEnter(r) end
+-- catch log: 30 catches of Stonescale Eel here make own data win
+_G.IsFishingLoot = function() return true end
+_G.GetNumLootItems = function() return 1 end
+_G.GetLootSlotLink = function() return "|Hitem:13422::|h[Stonescale Eel]|h" end
+for _ = 1, 30 do Fire("LOOT_OPENED") end
+check(ns.db.catches.Azshara._total == 30 and ns.db.catches.Azshara[13422] == 30, "catch log counts catches")
+check(ns.Fish.Zones(13422)[1].share == 1, "own catches replace Wowhead numbers after 30")
+
 if failures > 0 then
 	print(failures .. " failure(s)")
 	os.exit(1)
