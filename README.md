@@ -1,27 +1,36 @@
 # Forever Tradeskilling (FTS)
 
-A World of Warcraft: Forever add-on. Puts a panel next to the profession window that lists **every recipe of the
-profession, known or not**, with:
+A World of Warcraft: Forever add-on. Replaces the recipe list inside the profession window (same size, no extra
+panel) with a list of **every recipe of the profession, known or not**, with:
 
-- **Source** for recipes you don't have: Trainer, Vendor, Drop, World Drop, Quest (and the vendor/zone the game names)
+- **Source** for recipes you don't have: Trainer, Vendor, Quest, Dungeon, Drop, World Drop, with NPCs, zones and faction
+- **Recipe item AH price** (`$` in the list): what the recipe itself costs on the auction house
 - **Mats** cost (cheapest of Auctionator's AH price and the vendor price, per reagent)
 - **Profit** per craft: the result's worth (AH price after the 5% cut, or vendor price, whichever is better) minus mats
 - **Sort** by profit, recipe, source or mats cost (click the column headers)
 - **Filter**: All / Known / Unknown, minimum profit (`50s`, `1g20s`, `2` = 2 gold), "Priced" (hide recipes with a missing price), name search
 
-Click a known recipe and it is selected in Blizzard's list. Click an unknown one and Blizzard's own detail pane shows
-it greyed out (with its "unlearned recipe" source button), and the FTS details box shows the source text, each
-reagent's price and the profit maths. Shift-click links the recipe in chat.
+Click a known recipe and Blizzard's recipe pane shows it as usual. Click an unknown one and an FTS sheet covers that
+pane: where to learn it, the recipe item and its AH price, each reagent's price, the profit, how many crafts pay the
+recipe back, and "Search AH" buttons (Auctionator, AH open). Shift-click links. Switch back to Blizzard's list with
+the `<` button; bring FTS back from Blizzard's Filter menu ("Forever Tradeskilling list") or `/fts`.
 
 Prices come from [Auctionator](https://www.curseforge.com/wow/addons/auctionator) (optional but you want it: scan
 the AH with it to fill prices). Without Auctionator, FTS uses vendor prices only.
 
 ## How it gets the data
 
-No scraped database. On Forever the client already knows every recipe of your profession, unlearned ones included:
-`C_TradeSkillUI.GetAllRecipeIDs()` returns them, `GetRecipeSchematic()` gives their reagents and result,
-`GetRecipeSourceText()` gives where they come from. Blizzard's Forever UI (`Camelot` game type) forces
-`SetShowUnlearned(false)` so you never see them. FTS reads them and shows them.
+Recipes, reagents and results come from the client: on Forever it already knows every recipe of your profession,
+unlearned ones included (`C_TradeSkillUI.GetAllRecipeIDs()`, `GetRecipeSchematic()`). Blizzard's Forever UI just
+forces `SetShowUnlearned(false)`.
+
+Where recipes come from does not: `GetRecipeSourceText()` returns nothing on Forever. `SourceDB.lua` fills that in.
+It is generated from [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings)' Forever data (MIT) by
+`tools/gen_sources.py`, which parses ATT's data files as text (it never runs them). Refresh it with:
+
+```sh
+tools/fetch_att.sh
+```
 
 Only Auctionator's public `Auctionator.API.v1` is used.
 
@@ -51,7 +60,6 @@ the real client answers the same way. `/fts dump` in game is the real check.
 
 ## Known gaps
 
-- Recipe sources are whatever text the game gives. If Forever's client returns none for some recipes, they show as `?`.
-  A fallback source database (e.g. built from AllTheThings' MIT-licensed Forever data) is the planned fix.
-- No skill-level column for unknown recipes yet (the game's recipe info doesn't carry it directly).
+- Recipes AllTheThings doesn't know show `?` as their source.
+- NPC names come from the client's cache; an NPC you have never seen may show as `NPC #id` until it is cached.
 - Enchants that make no item have a cost but no profit.
