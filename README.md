@@ -76,3 +76,8 @@ the real client answers the same way. `/fts dump` in game is the real check.
 - Enchants that make no item have a cost but no profit.
 - Fish shares are Wowhead's recorded catches, not exact drop rates, and are relative to the other fish counted in
   that zone (junk and trunks aren't counted).
+
+## License
+
+MIT, see [LICENSE](LICENSE). `SourceDB.lua` and `FishDB.lua` include data derived from AllTheThings (MIT, notice in
+`SourceDB.lua`); fish catch counts come from Wowhead's Forever database.
