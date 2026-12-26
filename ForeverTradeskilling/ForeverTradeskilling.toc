@@ -2,12 +2,13 @@
 ## Title: Forever Tradeskilling
 ## Notes: Every recipe in the profession window, known or not: where it comes from, what the mats cost, and what it earns (Auctionator prices). Sort and filter by profit.
 ## Author: Steve Larson
-## Version: 0.3.1
+## Version: 0.4.0
 ## OptionalDeps: Auctionator
 ## SavedVariables: ForeverTradeskillingDB
 ## IconTexture: Interface\Icons\INV_Misc_Note_01
 
 Core.lua
+VendorDB.lua
 Prices.lua
 SourceDB.lua
 Sources.lua

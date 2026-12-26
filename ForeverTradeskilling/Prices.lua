@@ -35,9 +35,10 @@ function Prices.AuctionAge(itemID)
 	return Call("GetAuctionAgeByItemID", itemID)
 end
 
--- What a merchant charges for it (Auctionator records it when you visit merchants), or nil.
+-- What a merchant charges for one, or nil when merchants don't sell it. Auctionator records the exact price
+-- (reputation discount included) when you visit a merchant; until then VendorDB has the standard price.
 function Prices.VendorBuy(itemID)
-	return Call("GetVendorPriceByItemID", itemID)
+	return Call("GetVendorPriceByItemID", itemID) or ns.VendorDB[itemID]
 end
 
 -- What a merchant pays you for it, from the item data. nil while the item isn't cached yet, 0 when unsellable.
@@ -46,16 +47,12 @@ function Prices.VendorSell(itemID)
 	return sellPrice
 end
 
--- Cheapest way to get one unit of a reagent.
+-- What one unit of a reagent costs: the vendor price when merchants sell it, the AH price otherwise.
 -- Returns copper, "ah" | "vendor" (or nil, nil when nothing knows a price).
 function Prices.Buy(itemID)
-	local ah = Prices.Auction(itemID)
 	local vendor = Prices.VendorBuy(itemID)
-	if ah and vendor then
-		if vendor <= ah then return vendor, "vendor" end
-		return ah, "ah"
-	end
 	if vendor then return vendor, "vendor" end
+	local ah = Prices.Auction(itemID)
 	if ah then return ah, "ah" end
 	return nil, nil
 end

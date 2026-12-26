@@ -332,6 +332,10 @@ local function RowOnEnter(row)
 		end
 	end
 	GameTooltip:AddDoubleLine("Mats", CostText(rec), 1, 0.82, 0, 1, 1, 1)
+	for _, rp in ipairs(rec.reagentPrices or {}) do
+		GameTooltip:AddDoubleLine(("  %dx %s"):format(rp.qty, ItemName(rp.itemID)),
+			("%s %s"):format(ns.Money(rp.unit and rp.unit * rp.qty or nil), SrcTag(rp.src)), 0.8, 0.8, 0.8, 1, 1, 1)
+	end
 	GameTooltip:AddDoubleLine("Worth", ns.Money(rec.sell), 1, 0.82, 0, 1, 1, 1)
 	GameTooltip:AddDoubleLine("Profit", ProfitText(rec), 1, 0.82, 0, 1, 1, 1)
 	GameTooltip:Show()

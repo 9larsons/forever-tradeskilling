@@ -1,0 +1,56 @@
+# Recipe reagents that merchants sell: itemID|name
+# From each item's page in Wowhead's Forever database (it has a "Vendor Locations" section), checked 2026-12-26.
+# Wowhead doesn't say whether a merchant's stock is limited.
+# Left out: 17194 Holiday Spices, 17196 Holiday Spirits, 17202 Snowball (sold only during Winter Veil).
+14341|Rune Thread
+2321|Fine Thread
+8343|Heavy Silken Thread
+2320|Coarse Thread
+8925|Crystal Vial
+4291|Silken Thread
+3372|Leaded Vial
+3371|Empty Vial
+2604|Red Dye
+6260|Blue Dye
+2605|Green Dye
+2324|Bleach
+4340|Gray Dye
+2325|Black Dye
+6261|Orange Dye
+18256|Imbued Vial
+4400|Heavy Stock
+4289|Salt
+4342|Purple Dye
+4399|Wooden Stock
+1179|Ice Cold Milk
+159|Refreshing Spring Water
+3713|Soothing Spices
+10648|Blank Parchment
+10647|Engineer's Ink
+2596|Skin of Dwarven Stout
+17034|Maple Seed
+17035|Stranglethorn Seed
+2894|Rhapsody Malt
+4341|Yellow Dye
+6530|Nightcrawlers
+10290|Pink Dye
+3030|Razor Arrow
+4605|Red-speckled Mushroom
+2723|Bottle of Dalaran Noir
+2686|Thunder Ale
+2594|Flagon of Dwarven Honeymead
+1205|Melon Juice
+1708|Sweet Nectar
+1645|Moonberry Juice
+8766|Morning Glory Dew
+10284|Simple Flour
+18567|Elemental Flux
+11291|Star Wood
+3466|Strong Flux
+2880|Weak Flux
+4470|Simple Wood
+3857|Coal
+272941|Thick Logs
+4536|Shiny Red Apple
+2678|Mild Spices
+2692|Hot Spices

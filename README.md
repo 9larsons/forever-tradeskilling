@@ -5,7 +5,8 @@ panel) with a list of **every recipe of the profession, known or not**, with:
 
 - **Source** for recipes you don't have: Trainer, Vendor, Quest, Dungeon, Drop, World Drop, with NPCs, zones and faction
 - **Recipe item AH price** (`$` in the list): what the recipe itself costs on the auction house
-- **Mats** cost (cheapest of Auctionator's AH price and the vendor price, per reagent)
+- **Mats** cost, per reagent: the vendor price when merchants sell it, Auctionator's AH price otherwise (hover a recipe
+  for the breakdown)
 - **Profit** per craft: the result's worth (AH price after the 5% cut, or vendor price, whichever is better) minus mats
 - **Sort** by profit, recipe or source (click the column headers); mats cost is in the tooltip and sheet
 - **Filter**: All / Known / Unknown, minimum profit (`50s`, `1g20s`, `2` = 2 gold), "Priced" (hide recipes with a missing price), "Recipe on AH", name search
@@ -43,6 +44,10 @@ It is generated from [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings)
 tools/fetch_att.sh
 ```
 
+Vendor prices come from Auctionator once you have visited a merchant (your reputation discount included). Until then
+`VendorDB.lua` has the standard price: `tools/gen_vendor.py` builds it from the client's item table
+([wago.tools](https://wago.tools) CSV) for the reagents Wowhead lists as sold by vendors (`tools/data/vendor_items.txt`).
+
 Only Auctionator's public `Auctionator.API.v1` is used.
 
 ## Install
@@ -74,6 +79,8 @@ the real client answers the same way. `/fts dump` in game is the real check.
 
 ## Known gaps
 
+- Some vendor-sold reagents may have limited stock or be missing from `VendorDB.lua`; Winter Veil ones are left out.
+  Visiting the merchant with Auctionator fills in any that are missing.
 - Recipes AllTheThings doesn't know show `?` as their source.
 - NPC names come from the client's cache; an NPC you have never seen may show as `NPC #id` until it is cached.
 - Enchants that make no item have a cost but no profit.

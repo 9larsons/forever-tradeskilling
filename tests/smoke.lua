@@ -314,6 +314,26 @@ for _ = 1, 30 do LootOpened() end
 check(ns.db.catches.Azshara._total == 30 and ns.db.catches.Azshara[13422] == 30, "catch log counts catches")
 check(ns.Fish.Zones(13422)[1].share == 1, "own catches replace Wowhead numbers after 30")
 
+-- Vendor prices ------------------------------------------------------------------------
+-- Iron Oven: 10 Simple Flour (2s), 5 Refreshing Spring Water (25c for 5), 4 Soothing Spices (1s 60c), all from vendors.
+local auctions = { [10284] = 171, [159] = 900, [3713] = 1 } -- AH prices must not be used, cheaper or not
+local visited = {}
+_G.Auctionator = { API = { v1 = {
+	GetAuctionPriceByItemID = function(_, id) return auctions[id] end,
+	GetVendorPriceByItemID = function(_, id) return visited[id] end,
+} } }
+local oven = { reagents = { { options = { 10284 }, qty = 10 }, { options = { 159 }, qty = 5 },
+	{ options = { 3713 }, qty = 4 } }, learned = true, qmin = 1, qmax = 1 }
+ns.Recipes.Evaluate(oven)
+check(oven.cost == 2665, "Iron Oven mats at vendor prices: 26s 65c, got " .. ns.Money(oven.cost, true))
+for _, rp in ipairs(oven.reagentPrices) do check(rp.src == "vendor", "Iron Oven reagent " .. rp.itemID .. " from vendor") end
+visited = { [10284] = 180 } -- seen at a merchant, with a reputation discount
+ns.Recipes.Evaluate(oven)
+check(oven.cost == 2465, "price seen at a merchant beats the standard one, got " .. ns.Money(oven.cost, true))
+auctions[2589] = 10
+local price, src = ns.Prices.Buy(2589)
+check(price == 10 and src == "ah", "Linen Cloth isn't sold by vendors: AH price")
+
 if failures > 0 then
 	print(failures .. " failure(s)")
 	os.exit(1)
