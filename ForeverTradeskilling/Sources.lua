@@ -69,7 +69,7 @@ end
 
 function Sources.QuestName(questID)
 	local title = C_QuestLog and C_QuestLog.GetTitleForQuestID and C_QuestLog.GetTitleForQuestID(questID)
-	if not title and C_QuestLog and C_QuestLog.RequestLoadQuestByID then C_QuestLog.RequestLoadQuestByID(questID) end
+	if not title then ns.RequestQuest(questID) end
 	return title
 end
 

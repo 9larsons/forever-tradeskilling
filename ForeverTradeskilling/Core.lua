@@ -16,6 +16,7 @@ local DEFAULTS = {
 	fishSortAsc = false,
 	fishHideRare = false,
 	fishHere = false,      -- fish window: only the current zone
+	logCatches = false,    -- count your own fishing catches (/fts catches); the only thing FTS does with loot
 	ahCut = 0.05,
 }
 
@@ -126,6 +127,46 @@ ns.On("ADDON_LOADED", function(_, name)
 	ns.db = ForeverTradeskillingDB
 end)
 
+-- Item and quest data ------------------------------------------------------
+-- The client loads these from the server on demand. Each one is asked for once per session and only our own answers
+-- trigger a redraw: asking again on every redraw never ends for items the server doesn't have.
+
+local askedItems, askedQuests, dataListeners = {}, {}, {}
+
+local function Answered(asked, id, success)
+	if asked[id] ~= "waiting" then return end
+	asked[id] = "answered"
+	if not success then return end
+	for _, fn in ipairs(dataListeners) do fn() end
+end
+
+-- Calls fn when data we asked for has arrived.
+function ns.OnData(fn)
+	table.insert(dataListeners, fn)
+end
+
+function ns.RequestItem(itemID)
+	if askedItems[itemID] or not (C_Item and C_Item.RequestLoadItemDataByID) then return end
+	askedItems[itemID] = "waiting"
+	C_Item.RequestLoadItemDataByID(itemID)
+end
+
+function ns.RequestQuest(questID)
+	if askedQuests[questID] or not (C_QuestLog and C_QuestLog.RequestLoadQuestByID) then return end
+	askedQuests[questID] = "waiting"
+	C_QuestLog.RequestLoadQuestByID(questID)
+end
+
+-- GetItemInfo that never asks the server by itself (the plain one does, every time, for an item not loaded yet).
+function ns.ItemInfo(itemID)
+	if C_Item.IsItemDataCachedByID(itemID) then return C_Item.GetItemInfo(itemID) end
+	ns.RequestItem(itemID)
+	return nil
+end
+
+ns.On("ITEM_DATA_LOAD_RESULT", function(_, itemID, success) Answered(askedItems, itemID, success) end)
+ns.On("QUEST_DATA_LOAD_RESULT", function(_, questID, success) Answered(askedQuests, questID, success) end)
+
 -- Slash ------------------------------------------------------------------
 
 SLASH_FOREVERTRADESKILLING1 = "/fts"
@@ -136,16 +177,20 @@ SlashCmdList.FOREVERTRADESKILLING = function(msg)
 		ns.Print("debug", ns.db.debug and "on" or "off")
 	elseif msg == "fish" then
 		ns.Fish.Toggle()
+	elseif msg == "catches" then
+		ns.Fish.SetLogging(not ns.db.logCatches)
+		ns.Print("counting your fishing catches:", ns.db.logCatches and "on" or "off")
 	elseif msg == "dump" then
 		ns.Recipes.Dump()
 	elseif msg == "reset" then
 		ForeverTradeskillingDB = ApplyDefaults({})
 		ns.db = ForeverTradeskillingDB
+		ns.Fish.SetLogging(ns.db.logCatches)
 		ns.Print("settings reset")
 		if ns.UI then ns.UI.Refresh() end
 	elseif msg == "" then
 		if ns.UI then ns.UI.Toggle() end
 	else
-		ns.Print("/fts: toggle the panel (open a profession first). /fts fish: fish list. /fts dump: what the client returns. /fts reset: default settings. /fts debug.")
+		ns.Print("/fts: toggle the panel (open a profession first). /fts fish: fish list. /fts catches: count your own catches. /fts dump: what the client returns. /fts reset: default settings. /fts debug.")
 	end
 end

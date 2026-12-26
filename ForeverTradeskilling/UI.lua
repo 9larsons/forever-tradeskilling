@@ -59,7 +59,7 @@ end
 local function ItemName(itemID)
 	local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(itemID)
 	if name then return name end
-	if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(itemID) end
+	ns.RequestItem(itemID)
 	return "item " .. itemID
 end
 
@@ -245,7 +245,7 @@ local function BuildSheet(page)
 	item:SetScript("OnClick", function(self)
 		if not self.itemID then return end
 		if IsModifiedClick("CHATLINK") then
-			local link = select(2, (C_Item and C_Item.GetItemInfo or GetItemInfo)(self.itemID))
+			local link = select(2, ns.ItemInfo(self.itemID))
 			if link and ChatEdit_InsertLink then ChatEdit_InsertLink(link) end
 			return
 		end
@@ -404,8 +404,13 @@ local function UpdateHeaders()
 	end
 end
 
+-- On screen, not just "shown": a frame inside a closed window still answers true to IsShown().
+local function OnScreen()
+	return list and list:IsVisible()
+end
+
 function UI.Render()
-	if not list or not list:IsShown() then return end
+	if not OnScreen() then return end
 	Recipes.EvaluateAll()
 	local search = list.Search:GetText():lower()
 	local shown, unknown = {}, 0
@@ -423,12 +428,20 @@ function UI.Render()
 end
 
 local FISHING = 356
+local openProfession -- the profession on screen, nil while the window is closed
+
+-- Fishing has no recipes to list: open the fish list instead, once per visit, so closing it sticks.
+local function ProfessionOpened()
+	local base = C_TradeSkillUI.GetBaseProfessionInfo and C_TradeSkillUI.GetBaseProfessionInfo()
+	local id = base and base.professionID or 0
+	if id == 0 or id == openProfession then return end
+	openProfession = id
+	if id == FISHING then ns.Fish.Show(true) else ns.Fish.HideAuto() end
+end
 
 function UI.Refresh()
-	if not list or not list:IsShown() then return end
-	-- Fishing has no recipes to list: open the fish list instead.
-	local base = C_TradeSkillUI.GetBaseProfessionInfo and C_TradeSkillUI.GetBaseProfessionInfo()
-	if base and base.professionID == FISHING and ns.Fish then ns.Fish.Show() end
+	if not OnScreen() then return end
+	ProfessionOpened()
 	Recipes.Scan()
 	UI.Render()
 end
@@ -575,7 +588,11 @@ local function BuildList(page)
 	ScrollUtil.InitScrollBoxListWithScrollBar(scrollBox, scrollBar, view)
 
 	list:SetScript("OnShow", function() UI.Refresh() end)
-	list:SetScript("OnHide", function() if sheet then sheet:Hide() end end)
+	list:SetScript("OnHide", function()
+		if sheet then sheet:Hide() end
+		openProfession = nil
+		ns.Fish.HideAuto()
+	end)
 	list:Hide()
 
 	-- Blizzard's list is hidden while FTS shows (it drew over ours otherwise). Hidden frames still anchor the recipe
@@ -627,7 +644,7 @@ local function Setup()
 	ProfessionsFrame:HookScript("OnShow", function()
 		if ns.db.shown then UI.Refresh() end
 	end)
-	Prices.OnUpdate(function() renderSoon() end)
+	Prices.OnUpdate(function() if OnScreen() then renderSoon() end end)
 end
 
 -- Events ----------------------------------------------------------------------------------
@@ -649,9 +666,12 @@ end
 
 for _, event in ipairs({ "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_SHOW", "NEW_RECIPE_LEARNED",
 	"TRADE_SKILL_DATA_SOURCE_CHANGED", "SKILL_LINES_CHANGED" }) do
-	ns.On(event, function() refreshSoon() end)
+	ns.On(event, function() if OnScreen() then refreshSoon() end end)
 end
-for _, event in ipairs({ "GET_ITEM_INFO_RECEIVED", "MERCHANT_SHOW", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED",
-	"QUEST_DATA_LOAD_RESULT" }) do
-	ns.On(event, function() renderSoon() end)
+local function RenderIfOnScreen()
+	if OnScreen() then renderSoon() end
+end
+ns.OnData(RenderIfOnScreen)
+for _, event in ipairs({ "MERCHANT_SHOW", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }) do
+	ns.On(event, RenderIfOnScreen)
 end

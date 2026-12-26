@@ -91,9 +91,8 @@ function Fish.Records()
 		end
 		rec.value = Prices.Sell(itemID)
 		rec.ah = Prices.Auction(itemID)
-		local name, _, quality, _, _, _, _, stack = (C_Item and C_Item.GetItemInfo or GetItemInfo)(itemID)
-		rec.name = name or (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(itemID))
-		if not rec.name and C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(itemID) end
+		local name, _, quality, _, _, _, _, stack = ns.ItemInfo(itemID)
+		rec.name = name or C_Item.GetItemNameByID(itemID)
 		rec.quality = quality
 		rec.stack = stack or 20
 		rec.icon = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID)
@@ -102,7 +101,7 @@ function Fish.Records()
 	return records, here
 end
 
--- Catch log -----------------------------------------------------------------------------
+-- Catch log (off unless you turn it on with /fts catches) ---------------------------------
 
 local function LogCatch()
 	if not IsFishingLoot or not IsFishingLoot() then return end
@@ -170,7 +169,7 @@ local function RowOnClick(row)
 	local rec = row.rec
 	if not rec then return end
 	if IsModifiedClick("CHATLINK") then
-		local link = select(2, (C_Item and C_Item.GetItemInfo or GetItemInfo)(rec.id))
+		local link = select(2, ns.ItemInfo(rec.id))
 		if link and ChatEdit_InsertLink then ChatEdit_InsertLink(link) end
 		return
 	end
@@ -229,7 +228,7 @@ local SORT = {
 }
 
 function Fish.Render()
-	if not frame or not frame:IsShown() then return end
+	if not frame or not frame:IsVisible() then return end
 	local records, here = Fish.Records()
 	local search = frame.Search:GetText():lower()
 	local shown = {}
@@ -293,7 +292,7 @@ local function Build()
 	frame:SetSize(400, 480)
 	frame:SetPoint("CENTER", 300, 0)
 	frame:SetToplevel(true)
-	frame:SetFrameStrata("HIGH")
+	frame:SetFrameStrata("MEDIUM") -- under the loot window, which is HIGH
 	frame:EnableMouse(true)
 	frame:SetMovable(true)
 	frame:SetClampedToScreen(true)
@@ -365,17 +364,41 @@ local function Build()
 	frame:Hide()
 end
 
-function Fish.Show()
+-- auto: opened along with the Fishing profession rather than by the player, so it closes with it too.
+function Fish.Show(auto)
 	if not frame then Build() end
+	if not frame:IsShown() then frame.auto = auto end
 	frame:Show()
-	Fish.Render()
+	frame:Raise()
+end
+
+function Fish.HideAuto()
+	if frame and frame.auto then frame:Hide() end
 end
 
 function Fish.Toggle()
 	if frame and frame:IsShown() then frame:Hide() else Fish.Show() end
 end
 
-ns.On("LOOT_OPENED", function() LogCatch() end)
-for _, event in ipairs({ "ZONE_CHANGED_NEW_AREA", "GET_ITEM_INFO_RECEIVED", "AUCTION_HOUSE_CLOSED" }) do
-	ns.On(event, function() renderSoon() end)
+-- FTS listens to loot only while the catch log is on.
+local lootFrame = CreateFrame("Frame")
+lootFrame:SetScript("OnEvent", function()
+	local ok, err = pcall(LogCatch)
+	if not ok then ns.Debug("error in LOOT_OPENED", err) end
+end)
+
+function Fish.SetLogging(on)
+	ns.db.logCatches = on and true or false
+	if on then lootFrame:RegisterEvent("LOOT_OPENED") else lootFrame:UnregisterEvent("LOOT_OPENED") end
+end
+
+ns.On("ADDON_LOADED", function(_, name)
+	if name == ns.ADDON then Fish.SetLogging(ns.db.logCatches) end
+end)
+local function RenderIfOpen()
+	if frame and frame:IsVisible() then renderSoon() end
+end
+ns.OnData(RenderIfOpen)
+for _, event in ipairs({ "ZONE_CHANGED_NEW_AREA", "AUCTION_HOUSE_CLOSED" }) do
+	ns.On(event, RenderIfOpen)
 end

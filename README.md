@@ -23,8 +23,8 @@ there, coloured common (15%+), uncommon (5-15%) or rare (under 5%). "Hide rare" 
 local catches; sort by price, share or name. Hover a fish for every zone's share, pools and day/night notes.
 
 Shares come from Wowhead's Forever catch counts (`tools/data/wowhead_fish.txt`): a fish's count in a zone divided by
-all fish counted there. FTS also logs your own catches per zone; after 30 in a zone, your numbers replace Wowhead's
-there. Five fish have no Wowhead counts yet and show their zones (from AllTheThings) without a share.
+all fish counted there. `/fts catches` counts your own catches per zone (off by default); after 30 in a zone, your
+numbers replace Wowhead's there. Five fish have no Wowhead counts yet and show their zones (from AllTheThings) without a share.
 
 Prices come from [Auctionator](https://www.curseforge.com/wow/addons/auctionator) (optional but you want it: scan
 the AH with it to fill prices). Without Auctionator, FTS uses vendor prices only.
@@ -56,6 +56,8 @@ Then `/reload` (or restart the game) and open a profession.
 ## Commands
 
 - `/fts`: show/hide the panel
+- `/fts fish`: show/hide the fish list
+- `/fts catches`: count your own fishing catches, on/off (off by default; FTS ignores loot unless it is on)
 - `/fts dump`: print what the client returns for the open profession (recipe counts, learned/unlearned, source text samples). Use this first if something looks empty.
 - `/fts reset`: default settings
 - `/fts debug`: print errors from event handlers
@@ -64,6 +66,7 @@ Then `/reload` (or restart the game) and open a profession.
 
 ```sh
 luajit tests/smoke.lua   # loads the add-on against a stubbed client and checks scan, pricing, filters, sorting
+luajit tests/idle.lua    # checks the add-on stays quiet while its window is closed, and while you loot and fish
 ```
 
 LuaJIT is Lua 5.1 compatible, like the game (`brew install luajit`). The stubs prove the Lua runs; they can't prove

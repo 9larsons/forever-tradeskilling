@@ -42,8 +42,7 @@ end
 
 -- What a merchant pays you for it, from the item data. nil while the item isn't cached yet, 0 when unsellable.
 function Prices.VendorSell(itemID)
-	local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-	local sellPrice = select(11, getInfo(itemID))
+	local sellPrice = select(11, ns.ItemInfo(itemID))
 	return sellPrice
 end
 

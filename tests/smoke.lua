@@ -30,6 +30,7 @@ local function NewFrame(kind)
 		if not s and was and self._scripts.OnHide then self._scripts.OnHide(self) end
 	end
 	function f:IsShown() return self._shown end
+	function f:IsVisible() return self._shown end
 	function f:SetScript(name, fn) self._scripts[name] = fn end
 	function f:HookScript(name, fn)
 		local old = self._scripts[name]
@@ -41,6 +42,7 @@ local function NewFrame(kind)
 	function f:GetChecked() return self._checked end
 	function f:SetChecked(c) self._checked = c end
 	function f:RegisterEvent(e) self._events[e] = true end
+	function f:UnregisterEvent(e) self._events[e] = nil end
 	function f:CreateTexture() return NewFrame("Texture") end
 	function f:CreateFontString() return NewFrame("FontString") end
 	function f:GetFontString()
@@ -98,6 +100,7 @@ local ITEMS = {
 _G.C_Item = {
 	GetItemNameByID = function(id) return ITEMS[id] and ITEMS[id].name end,
 	RequestLoadItemDataByID = function() end,
+	IsItemDataCachedByID = function(id) return ITEMS[id] ~= nil end,
 	GetItemInfo = function(id)
 		local it = ITEMS[id]
 		if not it then return nil end
@@ -301,7 +304,13 @@ for _, r in ipairs(FishRows()) do r._scripts.OnEnter(r) end
 _G.IsFishingLoot = function() return true end
 _G.GetNumLootItems = function() return 1 end
 _G.GetLootSlotLink = function() return "|Hitem:13422::|h[Stonescale Eel]|h" end
-for _ = 1, 30 do Fire("LOOT_OPENED") end
+local function LootOpened()
+	for _, f in ipairs(frames) do if f._events.LOOT_OPENED then f._scripts.OnEvent(f, "LOOT_OPENED") end end
+end
+LootOpened()
+check(ns.db.catches == nil, "loot is left alone unless the catch log is on")
+SlashCmdList.FOREVERTRADESKILLING("catches")
+for _ = 1, 30 do LootOpened() end
 check(ns.db.catches.Azshara._total == 30 and ns.db.catches.Azshara[13422] == 30, "catch log counts catches")
 check(ns.Fish.Zones(13422)[1].share == 1, "own catches replace Wowhead numbers after 30")
 
