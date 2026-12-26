@@ -6,7 +6,8 @@ panel) with a list of **every recipe of the profession, known or not**, with:
 - **Source** for recipes you don't have: Trainer, Vendor, Favor, Quest, Dungeon, Drop, World Drop, with NPCs, zones,
   faction, vendor coordinates, and the reputation it needs next to yours
 - **Merchant's Favor**: what a Favor recipe costs, how much you have, and the three cheapest Waylaid Crates to fill at
-  current prices. Hovering a crate lists every bundle it takes, cheapest first
+  current prices. Hovering a crate lists every bundle it takes, cheapest first, the crate's own AH price and the cost
+  per Favor. `/fts crates` ranks them all
 - **Recipe item AH price** (`$` in the list): what the recipe itself costs on the auction house
 - **Mats** cost, per reagent: the vendor price when merchants sell it, Auctionator's AH price otherwise (hover a recipe
   for the breakdown)
@@ -69,6 +70,7 @@ Then `/reload` (or restart the game) and open a profession.
 
 - `/fts`: show/hide the panel
 - `/fts fish`: show/hide the fish list
+- `/fts crates`: print the Waylaid Crates your level can use, cheapest Favor first (fill plus the crate, unless you have it)
 - `/fts catches`: count your own fishing catches, on/off (off by default; FTS ignores loot unless it is on)
 - `/fts dump`: print what the client returns for the open profession (recipe counts, learned/unlearned, source text samples). Use this first if something looks empty.
 - `/fts reset`: default settings

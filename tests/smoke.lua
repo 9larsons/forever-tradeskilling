@@ -85,7 +85,9 @@ _G.CreateScrollBoxListLinearView = function()
 	return v
 end
 _G.ScrollUtil = { InitScrollBoxListWithScrollBar = function(box, _, view) box._view = view end }
-_G.Enum = { CraftingReagentType = { Basic = 1, Modifying = 0 } }
+_G.Enum = { CraftingReagentType = { Basic = 1, Modifying = 0 }, TooltipDataType = { Item = 0 } }
+local tooltipHook
+_G.TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) tooltipHook = fn end }
 _G.BATTLE_PET_SOURCE_1 = "Drop"
 _G.BATTLE_PET_SOURCE_3 = "Vendor"
 _G.SlashCmdList = {}
@@ -364,9 +366,27 @@ visited = {}
 local bundles = ns.Favor.Bundles(248683) -- Apprentice Ore: 20 Copper Ore or 20 Tin Ore
 check(bundles[1].itemID == 2771 and bundles[1].cost == 100, "cheapest bundle first")
 local best = ns.Favor.Cheapest(3)
-check(#best == 2 and best[1].crateID == 248703 and best[1].per == 2, "cheapest Favor: 20 Copper Bars for 10")
+-- 20 Copper Bars (20c) + the crate (7s) for 10 Favor. The ore crate has no price of its own, so it comes second.
+check(#best == 2 and best[1].crateID == 248703 and best[1].total == 720 and best[1].per == 72, "crate price counts")
+check(best[2].crateID == 248683 and best[2].total == nil and best[2].per == 20, "unpriced crate: fill only, listed last")
+local bags = {}
+_G.C_Item.GetItemCount = function(id) return bags[id] or 0 end
+bags[248683] = 1
+best = ns.Favor.Cheapest(3)
+check(best[1].crateID == 248683 and best[1].total == 100, "a crate in your bags costs only the fill")
+bags = {}
 level = 60
-check(ns.Favor.Cheapest(1)[1].crateID == 248713, "Artisan crates count from level 35")
+check(#ns.Favor.Cheapest(9) == 3, "Artisan crates count from level 35")
+ns.Favor.Print()
+local tip = {}
+_G.GameTooltip.AddDoubleLine = function(_, l, r) table.insert(tip, l .. " " .. r) end
+tooltipHook(_G.GameTooltip, { id = 248703 })
+tip = table.concat(tip, "\n")
+for _, want in ipairs({ "20x", "This crate on the AH", "Fill it", "Buy and fill it" }) do
+	check(tip:find(want, 1, true), "crate tooltip has " .. want .. ", got " .. tip)
+end
+tooltipHook(_G.GameTooltip, { id = 2589 })
+tooltipHook(_G.GameTooltip, {})
 local lines = table.concat(ns.Favor.Lines(240), "\n")
 check(lines:find("The Barrens 50.0, 29.2", 1, true), "Horde turn-in is in the Barrens, got " .. lines)
 favor = 500

@@ -184,6 +184,8 @@ SlashCmdList.FOREVERTRADESKILLING = function(msg)
 		ns.Print("debug", ns.db.debug and "on" or "off")
 	elseif msg == "fish" then
 		ns.Fish.Toggle()
+	elseif msg == "crates" then
+		ns.Favor.Print()
 	elseif msg == "catches" then
 		ns.Fish.SetLogging(not ns.db.logCatches)
 		ns.Print("counting your fishing catches:", ns.db.logCatches and "on" or "off")
@@ -198,6 +200,6 @@ SlashCmdList.FOREVERTRADESKILLING = function(msg)
 	elseif msg == "" then
 		if ns.UI then ns.UI.Toggle() end
 	else
-		ns.Print("/fts: toggle the panel (open a profession first). /fts fish: fish list. /fts catches: count your own catches. /fts dump: what the client returns. /fts reset: default settings. /fts debug.")
+		ns.Print("/fts: toggle the panel (open a profession first). /fts fish: fish list. /fts crates: Waylaid Crates by cost per Favor. /fts catches: count your own catches. /fts dump: what the client returns. /fts reset: default settings. /fts debug.")
 	end
 end
