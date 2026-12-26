@@ -12,8 +12,9 @@ panel) with a list of **every recipe of the profession, known or not**, with:
 - **Mats** cost, per reagent: the vendor price when merchants sell it, Auctionator's AH price otherwise (hover a recipe
   for the breakdown)
 - **Profit** per craft: the result's worth (AH price after the 5% cut, or vendor price, whichever is better) minus mats
-- **Sort** by profit, recipe or source (click the column headers); mats cost is in the tooltip and sheet
-- **Filter**: All / Unknown / Can learn (a trainer, vendor or quest has it for your skill, faction and reputation) / Known, minimum profit (`50s`, `1g20s`, `2` = 2 gold), "Priced" (hide recipes with a missing price), "Recipe on AH", search by name or source (`favor`, `trainer`, `quest`...)
+- **%**: that profit as a share of the mats. 10s on 10g of mats is 1%, orange under 10%
+- **Sort** by profit, %, recipe or source (click the column headers); mats cost is in the tooltip and sheet
+- **Filter**: All / Unknown / Can learn (a trainer, vendor or quest has it for your skill, faction and reputation) / Known, minimum profit (`50s`, `1g20s`, `2` = 2 gold, `10%` of the mats, or both: `50s 10%`), "Priced" (hide recipes with a missing price), "Recipe on AH", search by name or source (`favor`, `trainer`, `quest`...)
 
 Click a known recipe and Blizzard's recipe pane shows it as usual. Click an unknown one and an FTS sheet covers that
 pane: where to learn it, the recipe item and its AH price, each reagent's price, the profit, how many crafts pay the

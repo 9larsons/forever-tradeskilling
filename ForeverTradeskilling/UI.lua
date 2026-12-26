@@ -13,7 +13,7 @@ local Recipes, Prices, Sources = ns.Recipes, ns.Prices, ns.Sources
 
 local ROW_HEIGHT = 18
 local LEVEL_BOOST = 600 -- above Blizzard's recipe pane and Auctionator's crafting info (frameLevel 520)
-local COL = { icon = 14, name = 112, source = 50, profit = 60 }
+local COL = { icon = 14, name = 102, source = 50, profit = 60, margin = 36 } -- fills the 276 between the list's edges
 local UNLEARNED_COLOR = "ffd05050"
 local SHORT = { worlddrop = "W. Drop", known = "Known", unknown = "?" }
 
@@ -31,6 +31,7 @@ local function Matches(rec, search)
 	if db.pricedOnly and not rec.priced then return false end
 	if db.onAHOnly and not rec.recipeAH then return false end
 	if db.minProfit and (not rec.profit or rec.profit < db.minProfit) then return false end
+	if db.minMargin and (not rec.priced or (rec.margin and rec.margin < db.minMargin)) then return false end
 	if search ~= "" and not (rec.name or ""):lower():find(search, 1, true) then
 		local kind = Recipes.KINDS[rec.kind]
 		if not (kind and kind.label:lower() == search) then return false end
@@ -40,6 +41,7 @@ end
 
 local SORT_VALUE = {
 	profit = function(rec) return rec.profit end,
+	margin = function(rec) return rec.priced and rec.margin or nil end, -- a missing price makes it look better than it is
 	name = function(rec) return rec.name and rec.name:lower() end,
 	source = function(rec) return (Recipes.KINDS[rec.kind] or Recipes.KINDS.unknown).order end,
 }
@@ -69,6 +71,14 @@ local function ProfitText(rec)
 	end
 	local color = rec.profit >= 0 and "ff40ff40" or "ffff5050"
 	return ("|c%s%s%s|r"):format(color, rec.missing > 0 and "~" or "", ns.Money(rec.profit, true))
+end
+
+-- Profit as a share of the mats: under 10% is orange, little to gain for the money you put in.
+local function MarginText(rec)
+	if not rec.priced or not rec.margin then return "|cff808080-|r" end
+	local percent = math.floor(rec.margin * 100 + 0.5)
+	local color = rec.margin < 0 and "ffff5050" or rec.margin < 0.1 and "ffff8000" or "ff40ff40"
+	return ("|c%s%s|r"):format(color, percent > 999 and ">999%" or percent .. "%")
 end
 
 local function CostText(rec)
@@ -344,7 +354,7 @@ local function RowOnEnter(row)
 			("%s %s"):format(ns.Money(rp.unit and rp.unit * rp.qty or nil), SrcTag(rp.src)), 0.8, 0.8, 0.8, 1, 1, 1)
 	end
 	GameTooltip:AddDoubleLine("Worth", ns.Money(rec.sell), 1, 0.82, 0, 1, 1, 1)
-	GameTooltip:AddDoubleLine("Profit", ProfitText(rec), 1, 0.82, 0, 1, 1, 1)
+	GameTooltip:AddDoubleLine("Profit", ProfitText(rec) .. (rec.priced and rec.margin and " (" .. MarginText(rec) .. ")" or ""), 1, 0.82, 0, 1, 1, 1)
 	GameTooltip:Show()
 end
 
@@ -382,6 +392,7 @@ local function BuildRow(row)
 	row.Name = Text(COL.name, "LEFT", row.Icon)
 	row.Source = Text(COL.source, "LEFT", row.Name)
 	row.Profit = Text(COL.profit, "RIGHT", row.Source)
+	row.Margin = Text(COL.margin, "RIGHT", row.Profit)
 	row:SetScript("OnEnter", RowOnEnter)
 	row:SetScript("OnLeave", GameTooltip_Hide)
 	row:SetScript("OnClick", RowOnClick)
@@ -400,6 +411,7 @@ local function InitRow(row, rec)
 	if rec.recipeAH then source = source .. " |cffffd700$|r" end
 	row.Source:SetText(source)
 	row.Profit:SetText(ProfitText(rec))
+	row.Margin:SetText(MarginText(rec))
 	row.Selected:SetShown(rec.id == selectedID)
 end
 
@@ -558,17 +570,18 @@ local function BuildList(page)
 	minLabel:SetPoint("TOPLEFT", 14, -36)
 	minLabel:SetText("Min")
 	local minBox = CreateFrame("EditBox", nil, list, "InputBoxTemplate")
-	minBox:SetSize(46, 18)
+	minBox:SetSize(62, 18)
 	minBox:SetPoint("LEFT", minLabel, "RIGHT", 8, 0)
 	minBox:SetAutoFocus(false)
-	minBox:SetText(ns.db.minProfit and ns.Money(ns.db.minProfit, true) or "")
+	minBox:SetText(ns.MinimumText(ns.db.minProfit, ns.db.minMargin))
 	minBox:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
 	minBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 	minBox:SetScript("OnEditFocusLost", function(self)
-		ns.db.minProfit = ns.ParseMoney(self:GetText())
+		ns.db.minProfit, ns.db.minMargin = ns.ParseMinimum(self:GetText())
 		UI.Render()
 	end)
-	Tooltip(minBox, "Minimum profit per craft: 50s, 1g, 1g20s, 2 (= 2 gold), -1g. Empty for none.")
+	Tooltip(minBox, "Minimum profit per craft, as money (50s, 1g20s, 2 = 2 gold), as a share of the mats (10%), or both (50s 10%). "
+		.. "Empty for none. With a %, recipes missing a price are hidden.")
 	local pricedText = Check("Priced", "Hide recipes where the result or a reagent has no price yet.", "pricedOnly", minBox)
 	Check("Recipe on AH", "Only unknown recipes whose recipe item Auctionator has seen on the AH (marked $).",
 		"onAHOnly", pricedText)
@@ -580,8 +593,11 @@ local function BuildList(page)
 	local hName = HeaderButton("name", "Recipe", COL.name, headerAnchor)
 	local hSource = HeaderButton("source", "Source", COL.source, hName, "LEFT",
 		"Where to learn it. $ = the recipe item is on the AH.")
-	HeaderButton("profit", "Profit", COL.profit, hSource, "RIGHT",
+	local hProfit = HeaderButton("profit", "Profit", COL.profit, hSource, "RIGHT",
 		"Per craft: the result's worth (AH after the cut, or vendor) minus mats. ~ = some mats have no price.")
+
+	HeaderButton("margin", "%", COL.margin, hProfit, "RIGHT",
+		"Profit as a share of what the mats cost: 10s on 10g of mats is 1%. Orange is under 10%. - = a price is missing.")
 
 	local fishButton = CreateFrame("Button", nil, list, "UIPanelButtonTemplate")
 	fishButton:SetSize(40, 18)

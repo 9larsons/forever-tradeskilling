@@ -336,6 +336,42 @@ auctions[2589] = 10
 local price, src = ns.Prices.Buy(2589)
 check(price == 10 and src == "ah", "Linen Cloth isn't sold by vendors: AH price")
 
+-- Minimum profit and margin ---------------------------------------------------------------
+local function minimum(text) local m, p = ns.ParseMinimum(text) return tostring(m) .. " " .. tostring(p) end
+check(minimum("10%") == "nil 0.1", "10%, got " .. minimum("10%"))
+check(minimum("5s 10%") == "500 0.1", "5s 10%, got " .. minimum("5s 10%"))
+check(minimum("7.5% 1g20s") == "12000 0.075", "7.5% 1g20s, got " .. minimum("7.5% 1g20s"))
+check(minimum("50s") == "5000 nil", "50s, got " .. minimum("50s"))
+check(minimum("") == "nil nil", "empty minimum")
+check(ns.MinimumText(500, 0.1) == "5s 10%", "minimum shown again as typed, got " .. ns.MinimumText(500, 0.1))
+
+local oldList, oldScan = ns.Recipes.list, ns.Recipes.EvaluateAll
+local function craft(id, name, cost, profit, missing)
+	return { id = id, name = name, reagents = { {} }, reagentPrices = {}, output = 1, learned = true, kind = "known",
+		cost = cost, sell = cost + profit, profit = profit, margin = cost > 0 and profit / cost or nil,
+		missing = missing or 0, priced = not missing }
+end
+ns.Recipes.EvaluateAll = function() end
+ns.Recipes.list = { craft(1, "Thin", 100000, 1000), craft(2, "Good", 1000, 900), craft(3, "Loss", 1000, -100),
+	craft(4, "Guess", 10, 5000, 1) }
+local function shown(margin, key)
+	ns.db.show, ns.db.minProfit, ns.db.minMargin, ns.db.sortKey, ns.db.sortAsc = "all", nil, margin, key, false
+	ns.UI.Render()
+	local names = {}
+	for _, f in ipairs(frames) do
+		for _, row in ipairs(rawget(f, "_rows") or {}) do
+			if rawget(row, "Margin") then
+				table.insert(names, row.rec.name .. " " .. (row.Margin:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
+			end
+		end
+	end
+	return table.concat(names, ", ")
+end
+check(shown(nil, "margin") == "Good 90%, Thin 1%, Loss -10%, Guess -", "sorted by %, got " .. shown(nil, "margin"))
+check(shown(0.1, "profit") == "Good 90%", "minimum 10% hides thin margins and guesses, got " .. shown(0.1, "profit"))
+ns.db.minMargin = nil
+ns.Recipes.list, ns.Recipes.EvaluateAll = oldList, oldScan
+
 -- Merchant's Favor, reputation, can learn ------------------------------------------------
 local standing, favor, faction, level = 1200, 12, "Horde", 25
 _G.UnitFactionGroup = function() return faction end

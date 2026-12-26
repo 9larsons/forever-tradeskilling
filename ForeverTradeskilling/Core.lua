@@ -10,6 +10,7 @@ local DEFAULTS = {
 	sortKey = "profit",    -- "profit" | "name" | "cost" | "source" | "margin"
 	sortAsc = false,
 	minProfit = nil,       -- copper, nil = no minimum
+	minMargin = nil,       -- profit / mats cost, 0.1 = 10%, nil = no minimum
 	pricedOnly = false,    -- hide recipes missing a price
 	onAHOnly = false,      -- only unknown recipes whose recipe item has an AH price
 	fishSort = "price",    -- fish window: "price" | "share" | "name"
@@ -52,6 +53,21 @@ function ns.Money(copper, plain)
 end
 
 -- Parses "1g 20s", "1.5g", "50s", "75" (gold), "-2g" into copper. nil for empty/invalid.
+-- "5s", "10%" or both ("5s 10%") -> copper, fraction; nil for what isn't there.
+function ns.ParseMinimum(text)
+	local percent = (text or ""):match("(%-?[%d%.]+)%s*%%")
+	local rest = (text or ""):gsub("%-?[%d%.]+%s*%%", "")
+	percent = tonumber(percent)
+	return ns.ParseMoney(rest), percent and percent / 100
+end
+
+function ns.MinimumText(copper, fraction)
+	local parts = {}
+	if copper then table.insert(parts, ns.Money(copper, true)) end
+	if fraction then table.insert(parts, ("%g%%"):format(fraction * 100)) end
+	return table.concat(parts, " ")
+end
+
 function ns.ParseMoney(text)
 	if type(text) ~= "string" then return nil end
 	text = text:lower():gsub("%s+", "")
