@@ -28,6 +28,10 @@ def fishing_section(tree):
     return None
 
 
+# Fish from pools. ATT listed the pools (providers) until late November 2026 and no longer does, so they're kept here.
+POOLS = {6358, 6359, 6522, 13422, 21071, 21153}
+
+
 def att_fish(path):
     """Raw fish: the Fishing section's items outside any filter group (ATT lists the fish there)."""
     _, tree = g.load_category(path)
@@ -43,7 +47,7 @@ def att_fish(path):
                 note = "day"
             fish[node["_id"]] = {
                 "m": sorted(set(g.ints(node.get("maps_disp")) + list((node.get("coords") or {}).keys()))),
-                "pool": 1 if node.get("providers") else None,
+                "pool": 1 if node.get("providers") or node["_id"] in POOLS else None,
                 "note": note,
                 "lvl": node.get("lvl"),
             }

@@ -27,10 +27,14 @@ local function Matches(rec, search)
 	local db = ns.db
 	if db.show == "known" and not rec.learned then return false end
 	if db.show == "unknown" and rec.learned then return false end
+	if db.show == "canlearn" and not rec.canLearn then return false end
 	if db.pricedOnly and not rec.priced then return false end
 	if db.onAHOnly and not rec.recipeAH then return false end
 	if db.minProfit and (not rec.profit or rec.profit < db.minProfit) then return false end
-	if search ~= "" and not (rec.name or ""):lower():find(search, 1, true) then return false end
+	if search ~= "" and not (rec.name or ""):lower():find(search, 1, true) then
+		local kind = Recipes.KINDS[rec.kind]
+		if not (kind and kind.label:lower() == search) then return false end
+	end
 	return true
 end
 
@@ -56,12 +60,7 @@ end
 
 -- Formatting ------------------------------------------------------------------------
 
-local function ItemName(itemID)
-	local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(itemID)
-	if name then return name end
-	ns.RequestItem(itemID)
-	return "item " .. itemID
-end
+local ItemName = ns.ItemName
 
 local function ProfitText(rec)
 	if rec.profit == nil then
@@ -124,7 +123,10 @@ local function RenderSheet()
 	sheet.Icon:SetDesaturated(true)
 	sheet.Title:SetText(("|c%s%s|r"):format(UNLEARNED_COLOR, rec.name or "?"))
 	local sub = "Not learned"
-	if rec.skill then sub = sub .. (" - needs %s %d"):format(Recipes.professionName or "skill", rec.skill) end
+	if rec.skill then
+		sub = sub .. (" - needs %s %d"):format(Recipes.professionName or "skill", rec.skill)
+		if (Recipes.skillLevel or 0) > 0 then sub = sub .. (" (you have %d)"):format(Recipes.skillLevel) end
+	end
 	sheet.Sub:SetText(sub)
 
 	-- Recipe item row
@@ -150,6 +152,11 @@ local function RenderSheet()
 		table.insert(lines, "  " .. (rec.sourceText:gsub("|n", "\n  ")))
 	else
 		table.insert(lines, "  |cff808080Unknown. Not in the source database.|r")
+	end
+	local favor = Sources.FavorCost(rec.entry)
+	if favor then
+		table.insert(lines, "")
+		for _, l in ipairs(ns.Favor.Lines(favor)) do table.insert(lines, l) end
 	end
 	table.insert(lines, "")
 	if #rec.reagents == 0 then
@@ -398,7 +405,7 @@ end
 
 -- Rendering -------------------------------------------------------------------------------
 
-local SHOW_LABEL = { all = "Show: All", known = "Known", unknown = "Unknown" }
+local SHOW_LABEL = { all = "Show: All", known = "Known", unknown = "Unknown", canlearn = "Can learn" }
 
 local function UpdateHeaders()
 	for key, button in pairs(headerButtons) do
@@ -519,16 +526,24 @@ local function BuildList(page)
 	search:SetPoint("TOPLEFT", 12, -8)
 	search:SetAutoFocus(false)
 	search:HookScript("OnTextChanged", function() renderSoon() end)
+	search:HookScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText("A recipe's name, or a source: favor, trainer, vendor, quest, drop, dungeon.", 1, 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	search:HookScript("OnLeave", GameTooltip_Hide)
 	list.Search = search
 
 	local showButton = CreateFrame("Button", nil, list, "UIPanelButtonTemplate")
 	showButton:SetSize(90, 22)
 	showButton:SetPoint("LEFT", search, "RIGHT", 4, 0)
 	showButton:SetScript("OnClick", function()
-		local nextShow = { all = "unknown", unknown = "known", known = "all" }
+		local nextShow = { all = "unknown", unknown = "canlearn", canlearn = "known", known = "all" }
 		ns.db.show = nextShow[ns.db.show] or "all"
 		UI.Render()
 	end)
+	Tooltip(showButton, "Click through: all, unknown, can learn, known. Can learn: a trainer, vendor or quest has it for "
+		.. "you now, going by your skill, faction and reputation.")
 	list.ShowButton = showButton
 
 	local back = CreateFrame("Button", nil, list, "UIPanelButtonTemplate")

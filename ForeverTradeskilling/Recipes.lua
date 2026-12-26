@@ -14,12 +14,13 @@ Recipes.KINDS = {
 	known     = { label = "Known",      color = "ff40c040", order = 0 },
 	trainer   = { label = "Trainer",    color = "ff1eff00", order = 1 },
 	vendor    = { label = "Vendor",     color = "ff3fc7eb", order = 2 },
-	quest     = { label = "Quest",      color = "ffffd100", order = 3 },
-	dungeon   = { label = "Dungeon",    color = "ffe6cc80", order = 4 },
-	drop      = { label = "Drop",       color = "ffa335ee", order = 5 },
-	worlddrop = { label = "World Drop", color = "ffff8000", order = 6 },
-	other     = { label = "Other",      color = "ffb0b0b0", order = 7 },
-	unknown   = { label = "?",          color = "ff808080", order = 8 },
+	favor     = { label = "Favor",      color = "ff00d1a0", order = 3 },
+	quest     = { label = "Quest",      color = "ffffd100", order = 4 },
+	dungeon   = { label = "Dungeon",    color = "ffe6cc80", order = 5 },
+	drop      = { label = "Drop",       color = "ffa335ee", order = 6 },
+	worlddrop = { label = "World Drop", color = "ffff8000", order = 7 },
+	other     = { label = "Other",      color = "ffb0b0b0", order = 8 },
+	unknown   = { label = "?",          color = "ff808080", order = 9 },
 }
 
 -- Words in the game's source text (any locale the client uses for these globals, English as a fallback).
@@ -166,6 +167,7 @@ local function Read(recipeID, info)
 	end
 	rec.entry = ns.Sources.Entry(recipeID)
 	rec.skill = rec.entry and rec.entry.s
+	rec.canLearn = not rec.learned and ns.Sources.CanLearn(rec.entry, Recipes.skillLevel)
 	if rec.learned then
 		rec.kind, rec.where = "known", nil
 	else
@@ -184,6 +186,13 @@ local function Viewable()
 	return true
 end
 
+-- Skill in the open profession. The base profession's number, or its child's when the base one is empty.
+local function SkillLevel()
+	local base = C_TradeSkillUI.GetBaseProfessionInfo and C_TradeSkillUI.GetBaseProfessionInfo()
+	local child = C_TradeSkillUI.GetChildProfessionInfo and C_TradeSkillUI.GetChildProfessionInfo()
+	return math.max(base and base.skillLevel or 0, child and child.skillLevel or 0)
+end
+
 -- Rebuilds Recipes.list for the open profession window. Returns true when the list changed.
 function Recipes.Scan()
 	if not Viewable() then return false end
@@ -191,6 +200,7 @@ function Recipes.Scan()
 	if type(ids) ~= "table" or #ids == 0 then return false end
 	local professionIDs, name = ProfessionIDs()
 	local list, all = {}, {}
+	Recipes.skillLevel = SkillLevel()
 	for _, recipeID in ipairs(ids) do
 		local info = C_TradeSkillUI.GetRecipeInfo(recipeID)
 		if info and not info.isDummyRecipe and not info.isGatheringRecipe and not info.isSalvageRecipe and not info.isRecraft then

@@ -231,6 +231,9 @@ def to_node(v, aliases):
     return v
 
 
+FAVOR = 3402  # currency ID of Merchant's Favor
+
+
 # --- extraction --------------------------------------------------------------------------------------------------
 
 def gone(node):
@@ -253,11 +256,22 @@ def ints(v):
     return []
 
 
+def packed_coords(node):
+    """ATT packs a spot into one number: map ID * 10^10 + x% * 10^7 + y% * 100. Returns [(map, x, y)]."""
+    out = []
+    for c in ints(node.get("coords")):
+        spot = (c // 10**10, c // 10**6 % 10**4 / 10, c % 10**6 / 100)
+        if spot[0] and spot[1] <= 100 and spot[2] <= 100:
+            out.append(spot)
+    return out
+
+
 def node_maps(node):
     maps = []
     coords = node.get("coords")
     if isinstance(coords, dict):
         maps += [k for k in coords if isinstance(k, int)]
+    maps += [m for m, _, _ in packed_coords(node)]
     maps += ints(node.get("maps"))
     if isinstance(node.get("mapID"), int):
         maps.append(node["mapID"])
@@ -274,6 +288,15 @@ def parse_cost(cost):
             if isinstance(c, list) and len(c) >= 2 and isinstance(c[0], str):
                 out.append((c[0], c[1], c[2] if len(c) > 2 else 1))
     return out
+
+
+def reputation(node, anc):
+    """[factionID, reputation needed] of a thing, its own or that of what it's under. None when anyone may have it."""
+    for n in [node] + anc[::-1]:
+        rep = n.get("minReputation")
+        if isinstance(rep, list) and len(rep) == 2:
+            return rep if rep[1] > 0 else None
+    return None
 
 
 class Extract:
@@ -370,8 +393,16 @@ class Extract:
             gold = [c[1] for c in cost if c[0] == "g"]
             if gold:
                 src["c"] = gold[0]
+            for kind, thing, count in cost:
+                if kind == "c" and thing == FAVOR:
+                    src["f"] = count
+                elif kind == "i":
+                    src.setdefault("it", []).append([thing, count])
             if node.get("isLimited"):
                 src["l"] = 1
+            spots = packed_coords(ctx["npc"])
+            if len(spots) == 1:
+                src["xy"] = list(spots[0][1:])
         elif ints(node.get("crs")):
             src = {"k": "d", "n": ints(node.get("crs"))[:6]}
         elif ctx["obj"] is not None:
@@ -395,6 +426,9 @@ class Extract:
             src["m"] = sorted(set(m for m in maps if isinstance(m, int)))[:6]
         if fa:
             src["fa"] = fa
+        rep = reputation(node, anc)
+        if rep:
+            src["r"] = rep
         self.add_source(spell, src)
 
     def recipe_spell(self, category, node, anc):
@@ -435,7 +469,8 @@ HEADER = """-- Forever Tradeskilling :: SourceDB
 -- Every profession recipe by spell ID: i = recipe items that teach it, s = skill needed, p = profession skill line,
 -- w = where it's learned from. A source: k = t trainer | v vendor | q quest | i dungeon | d drop | o object |
 -- w world drop | x other; n = NPC IDs, m = uiMap IDs, q = quest ID, o = object ID, c = cost in copper,
--- l = limited supply, fa = 1 Horde | 2 Alliance only.
+-- l = limited supply, fa = 1 Horde | 2 Alliance only, xy = the vendor's spot on the map, f = cost in Merchant's Favor,
+-- it = {item ID, count} it also costs, r = {faction ID, reputation needed, counted from the start of Neutral}.
 --
 -- Derived from the AllTheThings add-on's data, used under its MIT License:
 -- Copyright (c) 2026 AllTheThings WoW Addon

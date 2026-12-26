@@ -164,6 +164,13 @@ function ns.ItemInfo(itemID)
 	return nil
 end
 
+function ns.ItemName(itemID)
+	local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(itemID)
+	if name then return name end
+	ns.RequestItem(itemID)
+	return "item " .. itemID
+end
+
 ns.On("ITEM_DATA_LOAD_RESULT", function(_, itemID, success) Answered(askedItems, itemID, success) end)
 ns.On("QUEST_DATA_LOAD_RESULT", function(_, questID, success) Answered(askedQuests, questID, success) end)
 

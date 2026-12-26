@@ -334,6 +334,50 @@ auctions[2589] = 10
 local price, src = ns.Prices.Buy(2589)
 check(price == 10 and src == "ah", "Linen Cloth isn't sold by vendors: AH price")
 
+-- Merchant's Favor, reputation, can learn ------------------------------------------------
+local standing, favor, faction, level = 1200, 12, "Horde", 25
+_G.UnitFactionGroup = function() return faction end
+_G.UnitLevel = function() return level end
+_G.C_CurrencyInfo = { GetCurrencyInfo = function(id) return id == 3402 and { quantity = favor } or nil end }
+_G.C_Reputation = { GetFactionDataByID = function(id)
+	if id == 2587 then return { name = "Durotar Supply and Logistics", currentStanding = standing } end
+end }
+_G.C_Map = { GetMapInfo = function(id) return { name = id == 1413 and "The Barrens" or "map " .. id } end }
+local relic = ns.Sources.Entry(1213622) -- an enchanting recipe: 240 Favor, Honored
+check(ns.Sources.MainKind(relic) == "favor", "Favor recipes have their own source kind")
+check(ns.Sources.FavorCost(relic) == 240, "Favor cost")
+local text = ns.Sources.Lines(relic, 6)[1]
+for _, want in ipairs({ "The Barrens 49.6, 29.8", "240 Favor", "you have 12", "Honored with Durotar", "1200/9000" }) do
+	check(text:find(want, 1, true), "source line says " .. want .. ", got " .. text)
+end
+check(#ns.Sources.Lines(relic, 6) == 1, "Horde sees only the Horde vendor")
+check(not ns.Sources.CanLearn(relic, 300), "reputation too low: can't learn")
+standing = 9000
+check(ns.Sources.CanLearn(relic, 300), "Honored and 300 skill: can learn")
+check(not ns.Sources.CanLearn(relic, 299), "skill too low: can't learn")
+faction = "Alliance"
+check(not ns.Sources.CanLearn(relic, 300), "a faction the client doesn't know counts as not met")
+faction = "Horde"
+
+auctions = { [2770] = 10, [2771] = 5, [2840] = 1, [15994] = 1, [248703] = 700 }
+visited = {}
+local bundles = ns.Favor.Bundles(248683) -- Apprentice Ore: 20 Copper Ore or 20 Tin Ore
+check(bundles[1].itemID == 2771 and bundles[1].cost == 100, "cheapest bundle first")
+local best = ns.Favor.Cheapest(3)
+check(#best == 2 and best[1].crateID == 248703 and best[1].per == 2, "cheapest Favor: 20 Copper Bars for 10")
+level = 60
+check(ns.Favor.Cheapest(1)[1].crateID == 248713, "Artisan crates count from level 35")
+local lines = table.concat(ns.Favor.Lines(240), "\n")
+check(lines:find("The Barrens 50.0, 29.2", 1, true), "Horde turn-in is in the Barrens, got " .. lines)
+favor = 500
+check(#ns.Favor.Lines(240) == 2, "enough Favor: no crate advice")
+local crates = 0
+for id, crate in pairs(ns.FavorDB) do
+	crates = crates + 1
+	check(#crate.w >= 2 and crate.f > 0 and id > 0, "crate " .. id .. " has bundles")
+end
+check(crates == 30, "30 crates, got " .. crates)
+
 if failures > 0 then
 	print(failures .. " failure(s)")
 	os.exit(1)
